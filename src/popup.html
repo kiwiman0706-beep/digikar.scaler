@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<style>
+  body { font-family: "BIZ UDPGothic", Meiryo, sans-serif; font-size: 18px; font-weight: 700; width: 300px; margin: 14px; color: #000; }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  .zoom { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .zoom button { font: inherit; font-size: 26px; width: 52px; height: 52px; border: 2px solid #333; border-radius: 8px; background: #fff; cursor: pointer; }
+  #val { font-size: 30px; min-width: 90px; text-align: center; }
+  label { display: flex; align-items: center; gap: 10px; margin: 10px 0; cursor: pointer; }
+  input[type=checkbox] { width: 24px; height: 24px; }
+  #reset { font: inherit; font-size: 15px; margin-top: 10px; padding: 6px 10px; }
+  .note { font-size: 13px; font-weight: 400; color: #333; margin-top: 8px; }
+</style>
+</head>
+<body>
+  <h1>デジカル 文字サイズ</h1>
+  <div class="zoom">
+    <button id="minus">－</button>
+    <div id="val">130%</div>
+    <button id="plus">＋</button>
+  </div>
+  <label><input type="checkbox" id="bold"> 太字</label>
+  <label><input type="checkbox" id="udFont"> 読みやすい書体</label>
+  <label><input type="checkbox" id="darkText"> 薄い文字を濃く</label>
+  <button id="reset">標準に戻す</button>
+  <div class="note">170%を超えると横スクロールが出ます</div>
+  <script src="defaults.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
