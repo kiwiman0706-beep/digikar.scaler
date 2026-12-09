@@ -7,6 +7,11 @@ Theta Hatch シリーズには**合わせない**（単体の拡張として扱�
 ## 絶対に守ること（電子カルテなので）
 1. **誤動作させない**：ページに触るのは `<style id="digikar-scaler-style">` 1個と、ブラウザ倍率（chrome.tabs.setZoom）だけ。
    DOM の要素・属性・値・イベントには触れない（React管理のDOMを書き換えない）。MutationObserver で中身をいじるのも禁止。
+   例外は画面調整モード（adjust.js）を**明示的に開いている間だけ**：`<html>` 直下に `<digikar-scaler-adjust>` 1個（closed Shadow DOM）を置き、
+   マウスはオーバーレイで、キーは window の capture で受け止めてデジカルに届かせない。フォーカスも動かさない（mousedown を preventDefault）。
+   閉じたら要素もリスナーも全部消す。※ document/window の capture リスナーには、オーバーレイ上のクリックが「外側クリック」として見える（メニューが閉じる程度）。
+4. **患者情報を保存しない**：設定（chrome.storage.sync＝Googleアカウントで同期される）に入れるのはセレクタ・倍率・部位名だけ。
+   部位名に使ってよいのは表の列見出し（th）などUIの文字だけで、td の中身など画面の文字は使わない。
 2. **いつでもOFFにできる**：ポップアップの大きなON/OFFボタン、Alt+Shift+0。OFFにしたら style を消し、拡張が変えた倍率だけ100%に戻す。
 3. **既定はOFF**（`DS_DEFAULTS.enabled = false`）。CBCMで他の端末にも配るので、使う端末だけONにする。
    一度もONにしていない端末では、倍率にも一切触れない（`storage.local.zoomTouched` で管理）。
@@ -15,11 +20,12 @@ Theta Hatch シリーズには**合わせない**（単体の拡張として扱�
 ```
 src/             拡張本体（CRXに入るのはここだけ）
   manifest.json
-  defaults.js    既定値（拡張とデモで共用）
-  styles.js      DS_buildCss(settings) → CSS文字列（拡張とデモで共用）★見た目の調整はここ
-  content.js     style要素を1個入れる/消すだけ
+  defaults.js    既定値と部位の定義 DS_PARTS（拡張とデモで共用）
+  styles.js      DS_buildCss(settings) → CSS文字列（拡張とデモで共用）★見た目の調整はここ。部位ごとの大きさは CSS zoom
+  adjust.js      画面調整モード DS_Adjust.open(document, api)（拡張とデモで共用、chrome.* を使わない）
+  content.js     style要素を1個入れる/消す＋調整モードの受け口（変更はすぐ反映、保存は300ms後にまとめて）
   background.js  digikarタブの倍率管理、ショートカット、バッジ
-  popup.*        設定UI（父親が使うので大きく・単純に）
+  popup.*        設定UI（父親が使うので大きく・単純に）。部位ごとの ＋－、画面で選んだ所の一覧、調整モードを開くボタン
 demo/            匿名化デモ（架空データ）
   index.html     テストベンチ：拡張と同じ defaults.js / styles.js を読み、ブラウザ倍率込みで 1760×857 を再現
   reception.html, karte.html, digikar-mock.css   手作りの模擬画面（実物の構造・値に寄せてある）
@@ -30,6 +36,15 @@ tools/
 dist/            CBCM配信物（DigikarScaler.crx, update.xml）
 ```
 デモは `python3 -m http.server` をリポジトリ直下で立てて `http://localhost:8000/demo/` を開く（file:// だと iframe の中身に触れないため）。
+デモの「画面で選んで調整」で、拡張と同じ adjust.js が模擬画面の中で開く。screenshots/ はデモを Playwright で撮ったもの。
+
+## 部位ごとの大きさ（v1.2.0〜）
+- 設定：`parts: { [DS_PARTS.id]: % }`（決まった部位）と `custom: [{ sel, label, scale }]`（画面で選んだ所、最大40）。100% のものは持たない。
+- デジカルは要素ごとに px で文字サイズを持つので、親の font-size では効かない → `zoom` を使う（中の文字・余白ごと拡大。% 幅は親に合わせたまま）。
+- 画面で選んだ所のセレクタは adjust.js が作る：ハッシュ/状態クラス（css-、数字入り、Mui-、active 等）は使わず、タグ・固定クラス・role・
+  td/th の `:nth-child`（＝列）で組む。「同じ種類ぜんぶ」「（決まった部位）ぜんぶ」「この1か所だけ（nth-of-type の道筋）」から選ぶ。
+  デジカルが変わって当たらなくなっても効かなくなるだけ。
+- 注意：仮想スクロールの一覧などに zoom をかけると表示が崩れる可能性あり（実画面で要確認）。崩れたら一覧の ✕ か「標準に戻す」。
 
 ## デジカルの技術メモ
 - React SPA。クラス名は Emotion の `css-xxxxxx`（ハッシュ。アップデートで変わる）→ **クラス名で狙い撃ちしない**。
@@ -49,11 +64,9 @@ dist/            CBCM配信物（DigikarScaler.crx, update.xml）
 - 更新手順：manifest の version を上げる → `tools/build.sh <pem>` → dist/ をコミットして main に push
 
 ## 次にやること（ロードマップ）
-- [ ] **部位ごとの大きさ調整**：ヘッダー／受付一覧／カルテ記載欄／履歴／算定欄…をそれぞれ ＋－ で調整
-- [ ] **WYSIWYG 調整モード**：画面上で部位をクリック → その場で ＋－ → リアルタイム反映（父親でも使える大きなUI）
-      ・調整モード中もデジカルの操作を邪魔しない／誤クリックで患者操作が走らないこと（オーバーレイで入力を受け止める等）
-      ・調整UIは Shadow DOM に閉じ込め、デジカルのCSSと干渉させない
-      ・調整モードは明示的に開いたときだけ。閉じたら跡を残さない
+- [x] **部位ごとの大きさ調整**（v1.2.0、ポップアップの ＋－）
+- [x] **WYSIWYG 調整モード**（v1.2.0、ポップアップのボタン or Alt+Shift+9）
+- [ ] 実画面で調整モードを試す：決まった部位（DS_PARTS）のセレクタが当たるか、zoom で崩れる所がないか、ヘッダー等の部位を DS_PARTS に足す
 - [ ] 実画面スナップショット（demo/snapshots/）を取って、模擬画面との差を埋める
 - [ ] 設定の書き出し／読み込み（端末ごとに微調整したものを移せるように）
 
@@ -62,3 +75,5 @@ dist/            CBCM配信物（DigikarScaler.crx, update.xml）
 - 2026-12-09 v1.1.0：既定OFF＋マスタースイッチ、Alt+Shift+0、OFF時の倍率復帰、DOM改変（グレー文字の個別着色）を廃止して style 1個だけに。
   CSS生成を styles.js に分離。demo/ と tools/snapshot.js を追加。
 - 未完：GitHub リポジトリへの初回 push、署名鍵のドライブ保存（ユーザー側で実施）。
+- 2026-12-09 v1.2.0：部位ごとの大きさ（DS_PARTS、ポップアップで ＋－）と画面調整モード（adjust.js、Alt+Shift+9）を追加。デモで動作確認済み、実画面は未確認。
+  作業ブランチ ccr-65d28f6e-6ynuzb。CRX は未ビルド（署名鍵が必要）。

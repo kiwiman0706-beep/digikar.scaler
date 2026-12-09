@@ -1,4 +1,12 @@
 // 拡張（content.js）とデモ（demo/）で共用するCSS生成。ここを直せば両方に効く。
+// 部位ごとの大きさは CSS の zoom で変える（デジカルは要素ごとに px で文字サイズを持つので、
+// 親の font-size を変えても子に効かない。zoom なら中の文字・余白をまとめて拡大できる）。
+
+// 保存されたセレクタを CSS に埋め込んでよいか（ルールの外に出るような文字を含まないか）
+function DS_safeSel(sel) {
+  return typeof sel === "string" && sel.length > 0 && sel.length < 800 && !/[{};@]|\/\*|<\//.test(sel);
+}
+
 function DS_buildCss(s) {
   let out = "";
   if (s.udFont) out += `
@@ -11,7 +19,15 @@ body *:not(svg):not(svg *), input, textarea, select, button { font-weight: 700 !
   if (s.darkText) out += `
 body { color: #000 !important; }
 input::placeholder, textarea::placeholder { color: #555 !important; opacity: 1 !important; }`;
+
+  const zoom = (sel, v) => `\n${sel} { zoom: ${(v / 100).toFixed(2)} !important; }`;
+  const parts = s.parts || {};
+  for (const p of DS_PARTS) {
+    const v = parts[p.id];
+    if (v && v !== 100) out += zoom(p.sel, v);
+  }
+  for (const r of s.custom || []) {
+    if (DS_safeSel(r.sel) && r.scale && r.scale !== 100) out += zoom(r.sel, r.scale);
+  }
   return out;
 }
-
-

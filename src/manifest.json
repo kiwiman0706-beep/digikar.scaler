@@ -2,26 +2,57 @@
   "manifest_version": 3,
   "name": "DigikarScaler",
   "short_name": "DigikarScaler",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "M3デジカルの文字を大きく・太く・くっきり表示します",
   "update_url": "https://raw.githubusercontent.com/kiwiman0706-beep/digikar.scaler/main/dist/update.xml",
-  "permissions": ["storage", "tabs"],
-  "host_permissions": ["https://digikar.jp/*", "https://*.digikar.jp/*"],
-  "background": { "service_worker": "background.js" },
+  "permissions": [
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://digikar.jp/*",
+    "https://*.digikar.jp/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "content_scripts": [
     {
-      "matches": ["https://digikar.jp/*", "https://*.digikar.jp/*"],
-      "js": ["styles.js", "content.js"],
+      "matches": [
+        "https://digikar.jp/*",
+        "https://*.digikar.jp/*"
+      ],
+      "js": [
+        "defaults.js",
+        "styles.js",
+        "adjust.js",
+        "content.js"
+      ],
       "run_at": "document_start",
       "all_frames": true
     }
   ],
   "commands": {
     "toggle": {
-      "suggested_key": { "default": "Alt+Shift+0" },
+      "suggested_key": {
+        "default": "Alt+Shift+0"
+      },
       "description": "文字拡大の ON/OFF"
+    },
+    "adjust": {
+      "suggested_key": {
+        "default": "Alt+Shift+9"
+      },
+      "description": "画面調整モードを開く／閉じる"
     }
   },
-  "action": { "default_popup": "popup.html", "default_title": "デジカル文字サイズ" },
-  "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" }
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "デジカル文字サイズ"
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
 }

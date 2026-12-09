@@ -6,5 +6,22 @@ const DS_DEFAULTS = {
   zoom: 130,      // ページ倍率（%）
   bold: true,     // 太字
   udFont: true,   // BIZ UDPゴシック（Windows標準のUDフォント）
-  darkText: true  // 本文の基本色を黒に
+  darkText: true, // 本文の基本色を黒に
+  parts: {},      // 部位ごとの倍率 { [DS_PARTS.id]: % }。100 のものは持たない
+  custom: []      // 画面で選んだ所 [{ sel, label, scale }]。sel は CSS セレクタ。画面の文字（患者情報）は保存しない
 };
+
+// 部位の定義。Emotion のハッシュクラス（css-xxxx）は使わず、構造（タグ・role・属性・固定クラス）で狙う。
+// デジカルの構造が変わって当たらなくなっても「効かなくなるだけ」で済む。
+const DS_PARTS = [
+  { id: "table",     label: "表（受付一覧など）", sel: 'table, [role="grid"], [role="table"], [role="treegrid"]' },
+  { id: "th",        label: "表の見出し",         sel: 'th, [role="columnheader"]' },
+  { id: "editor",    label: "カルテ記載欄",       sel: '[contenteditable="true"], [contenteditable=""], textarea' },
+  { id: "input",     label: "入力欄・検索欄",     sel: 'input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select' },
+  { id: "button",    label: "ボタン",             sel: 'button, [role="button"]' },
+  { id: "tab",       label: "タブ",               sel: '[role="tab"], [role="tablist"]' },
+  { id: "dialog",    label: "小窓（ダイアログ）", sel: '[role="dialog"], [role="alertdialog"]' },
+  { id: "breakdown", label: "算定の明細",         sel: '.patient-visit-breakdown__detail' }
+];
+
+const DS_SCALE = { STEP: 10, MIN: 50, MAX: 250, MAX_CUSTOM: 40 };

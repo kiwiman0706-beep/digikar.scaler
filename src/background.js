@@ -47,10 +47,16 @@ chrome.storage.onChanged.addListener((ch) => {
 });
 
 // Alt+Shift+0 で即 ON/OFF
+// Alt+Shift+9 で画面調整モードを開く／閉じる（表示中のデジカルのタブだけ）
 chrome.commands.onCommand.addListener(async (cmd) => {
-  if (cmd !== "toggle") return;
-  const { enabled } = await getSettings();
-  chrome.storage.sync.set({ enabled: !enabled });
+  if (cmd === "toggle") {
+    const { enabled } = await getSettings();
+    chrome.storage.sync.set({ enabled: !enabled });
+  }
+  if (cmd === "adjust") {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (tab && isDigikar(tab.url)) chrome.tabs.sendMessage(tab.id, { type: "ds-adjust", toggle: true }, () => void chrome.runtime.lastError);
+  }
 });
 
 chrome.runtime.onInstalled.addListener(() => { applyAll(); updateBadge(); });
