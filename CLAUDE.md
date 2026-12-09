@@ -57,7 +57,7 @@ dist/            CBCM配信物（DigikarScaler.crx, update.xml）
 - iframe は無し。カルテ記載欄は contenteditable。
 
 ## 配布（CBCM）
-- 拡張機能ID: `lhnnkolclichgcdjgahiipbdcnpckhlf`
+- 拡張機能ID: `nlalgpkjljgihihgkejkjfcghcgiaiim`
 - 更新URL: `https://raw.githubusercontent.com/kiwiman0706-beep/digikar.scaler/main/dist/update.xml`
   （raw から配るにはリポジトリを public にする必要あり）
 - 署名鍵: Google ドライブ「拡張機能の署名鍵」/ `DigikarScaler.pem`（リポジトリには入れない。.gitignore 済み）
@@ -76,4 +76,6 @@ dist/            CBCM配信物（DigikarScaler.crx, update.xml）
   CSS生成を styles.js に分離。demo/ と tools/snapshot.js を追加。
 - 未完：GitHub リポジトリへの初回 push、署名鍵のドライブ保存（ユーザー側で実施）。
 - 2026-12-09 v1.2.0：部位ごとの大きさ（DS_PARTS、ポップアップで ＋－）と画面調整モード（adjust.js、Alt+Shift+9）を追加。デモで動作確認済み、実画面は未確認。
-  作業ブランチ ccr-65d28f6e-6ynuzb。CRX は未ビルド（署名鍵が必要）。
+  作業ブランチ ccr-65d28f6e-6ynuzb。
+- 2026-12-09 旧鍵（ID lhnnk…）がドライブに無く失われていたため、CBCM 登録前に鍵を作り直した → 新ID nlalgpkjljgihihgkejkjfcghcgiaiim。
+  v1.2.0 の CRX をこの鍵でビルド済み。新しい鍵のドライブ保存はユーザー側で実施（保存を確認してから main に入れる）。

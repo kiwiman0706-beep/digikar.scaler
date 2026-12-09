@@ -13,7 +13,7 @@ M3デジカル（digikar.jp）の文字を大きく・太く・くっきり表�
 ツールバーのアイコンから倍率（5%刻み）と各項目を ON/OFF できる。設定は chrome.storage.sync。
 
 ## 配布（CBCM）
-- 拡張機能 ID: `lhnnkolclichgcdjgahiipbdcnpckhlf`
+- 拡張機能 ID: `nlalgpkjljgihihgkejkjfcghcgiaiim`
 - 更新 URL: `https://raw.githubusercontent.com/kiwiman0706-beep/digikar.scaler/main/dist/update.xml`
 - 署名鍵: Google ドライブ「拡張機能の署名鍵」/ `DigikarScaler.pem`
 
