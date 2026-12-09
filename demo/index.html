@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>DigikarScaler デモ（架空データ）</title>
+<style>
+  body { margin: 0; font-family: "BIZ UDPGothic", Meiryo, sans-serif; background: #444; color: #fff; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 8px 12px; background: #222; font-size: 14px; }
+  .bar button, .bar select { font: inherit; padding: 3px 8px; }
+  .bar .z { font-size: 18px; font-weight: 700; min-width: 56px; text-align: center; }
+  #power.on { background: #146e3c; color: #fff; }
+  .info { color: #bbb; font-size: 12px; }
+  #stage { padding: 10px; }
+  #screen { position: relative; background: #fff; overflow: hidden; box-shadow: 0 0 0 2px #000; transform-origin: 0 0; }
+  #screen iframe { border: 0; position: absolute; left: 0; top: 0; transform-origin: 0 0; background: #fff; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <select id="page"><option value="reception.html">受付</option><option value="karte.html">カルテ</option></select>
+  <button id="power">OFF</button>
+  <button id="minus">－</button><span class="z" id="val"></span><button id="plus">＋</button>
+  <label><input type="checkbox" id="bold"> 太字</label>
+  <label><input type="checkbox" id="udFont"> UD書体</label>
+  <label><input type="checkbox" id="darkText"> 黒文字</label>
+  <label>画面 <select id="vp">
+    <option value="1760x857" selected>父 40型 1760×990（ブラウザ内 ≒1760×857）</option>
+    <option value="1920x937">1920×1080</option>
+    <option value="1366x625">1366×768</option>
+  </select></label>
+  <span class="info" id="info"></span>
+</div>
+<div id="stage"><div id="screen"><iframe id="f"></iframe></div></div>
+
+<script src="../src/defaults.js"></script>
+<script src="../src/styles.js"></script>
+<script>
+// 拡張と同じ DS_DEFAULTS / DS_buildCss を使って、ブラウザ倍率込みで再現する。
+// ブラウザ倍率 = CSSビューポートが 1/倍率 になり、描画が 倍率 倍される → iframe の幅を割って transform で拡大。
+const s = { ...DS_DEFAULTS };
+const $ = (id) => document.getElementById(id);
+const f = $("f");
+
+function layout() {
+  const [W, H] = $("vp").value.split("x").map(Number);
+  const z = s.enabled ? s.zoom / 100 : 1;
+  const fit = Math.min(1, (innerWidth - 24) / W);
+  $("screen").style.width = W + "px"; $("screen").style.height = H + "px";
+  $("screen").style.transform = `scale(${fit})`;
+  $("stage").style.height = H * fit + 20 + "px";
+  f.style.width = W / z + "px"; f.style.height = H / z + "px";
+  f.style.transform = `scale(${z})`;
+  $("info").textContent = `CSS上の表示幅 ${Math.round(W / z)}px（1024未満で横スクロール）／ 縮小表示 ${Math.round(fit * 100)}%`;
+}
+function applyCss() {
+  const d = f.contentDocument; if (!d) return;
+  let el = d.getElementById("digikar-scaler-style");
+  if (!s.enabled) { if (el) el.remove(); return; }
+  if (!el) { el = d.createElement("style"); el.id = "digikar-scaler-style"; d.head.appendChild(el); }
+  el.textContent = DS_buildCss(s);
+}
+function render() {
+  $("power").textContent = s.enabled ? "ON" : "OFF";
+  $("power").className = s.enabled ? "on" : "";
+  $("val").textContent = s.zoom + "%";
+  for (const k of ["bold", "udFont", "darkText"]) $(k).checked = s[k];
+  layout(); applyCss();
+}
+$("power").onclick = () => { s.enabled = !s.enabled; render(); };
+$("minus").onclick = () => { s.zoom = Math.max(100, s.zoom - 5); render(); };
+$("plus").onclick = () => { s.zoom = Math.min(200, s.zoom + 5); render(); };
+for (const k of ["bold", "udFont", "darkText"]) $(k).onchange = () => { s[k] = $(k).checked; render(); };
+$("vp").onchange = render;
+$("page").onchange = () => { f.src = $("page").value; };
+f.onload = render;
+addEventListener("resize", layout);
+f.src = "reception.html";
+</script>
+</body>
+</html>

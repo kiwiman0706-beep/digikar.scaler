@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "DigikarScaler",
   "short_name": "DigikarScaler",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "M3デジカルの文字を大きく・太く・くっきり表示します",
   "update_url": "https://raw.githubusercontent.com/kiwiman0706-beep/DigikarScaler/main/dist/update.xml",
   "permissions": ["storage", "tabs"],
@@ -11,11 +11,17 @@
   "content_scripts": [
     {
       "matches": ["https://digikar.jp/*", "https://*.digikar.jp/*"],
-      "js": ["content.js"],
+      "js": ["styles.js", "content.js"],
       "run_at": "document_start",
       "all_frames": true
     }
   ],
+  "commands": {
+    "toggle": {
+      "suggested_key": { "default": "Alt+Shift+0" },
+      "description": "文字拡大の ON/OFF"
+    }
+  },
   "action": { "default_popup": "popup.html", "default_title": "デジカル文字サイズ" },
   "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" }
 }
