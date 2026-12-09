@@ -78,4 +78,4 @@ dist/            CBCM配信物（DigikarScaler.crx, update.xml）
 - 2026-12-09 v1.2.0：部位ごとの大きさ（DS_PARTS、ポップアップで ＋－）と画面調整モード（adjust.js、Alt+Shift+9）を追加。デモで動作確認済み、実画面は未確認。
   作業ブランチ ccr-65d28f6e-6ynuzb。
 - 2026-12-09 旧鍵（ID lhnnk…）がドライブに無く失われていたため、CBCM 登録前に鍵を作り直した → 新ID nlalgpkjljgihihgkejkjfcghcgiaiim。
-  v1.2.0 の CRX をこの鍵でビルド済み。新しい鍵のドライブ保存はユーザー側で実施（保存を確認してから main に入れる）。
+  v1.2.0 の CRX をこの鍵でビルド済み。新しい鍵はドライブ「拡張機能の署名鍵」に保存済み。main に反映済み（CBCM 登録はユーザー側で実施）。
