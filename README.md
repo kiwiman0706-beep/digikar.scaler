@@ -14,7 +14,7 @@ M3デジカル（digikar.jp）の文字を大きく・太く・くっきり表�
 
 ## 配布（CBCM）
 - 拡張機能 ID: `lhnnkolclichgcdjgahiipbdcnpckhlf`
-- 更新 URL: `https://raw.githubusercontent.com/kiwiman0706-beep/DigikarScaler/main/dist/update.xml`
+- 更新 URL: `https://raw.githubusercontent.com/kiwiman0706-beep/digikar.scaler/main/dist/update.xml`
 - 署名鍵: Google ドライブ「拡張機能の署名鍵」/ `DigikarScaler.pem`
 
 ## 更新手順

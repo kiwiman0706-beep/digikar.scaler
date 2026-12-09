@@ -4,7 +4,7 @@
   "short_name": "DigikarScaler",
   "version": "1.1.0",
   "description": "M3デジカルの文字を大きく・太く・くっきり表示します",
-  "update_url": "https://raw.githubusercontent.com/kiwiman0706-beep/DigikarScaler/main/dist/update.xml",
+  "update_url": "https://raw.githubusercontent.com/kiwiman0706-beep/digikar.scaler/main/dist/update.xml",
   "permissions": ["storage", "tabs"],
   "host_permissions": ["https://digikar.jp/*", "https://*.digikar.jp/*"],
   "background": { "service_worker": "background.js" },

@@ -10,7 +10,7 @@ cat > dist/update.xml <<EOF
 <?xml version='1.0' encoding='UTF-8'?>
 <gupdate xmlns='http://www.google.com/update2/response' protocol='2.0'>
   <app appid='$ID'>
-    <updatecheck codebase='https://raw.githubusercontent.com/kiwiman0706-beep/DigikarScaler/main/dist/DigikarScaler.crx' version='$VER' />
+    <updatecheck codebase='https://raw.githubusercontent.com/kiwiman0706-beep/digikar.scaler/main/dist/DigikarScaler.crx' version='$VER' />
   </app>
 </gupdate>
 EOF
