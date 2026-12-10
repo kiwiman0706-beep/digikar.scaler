@@ -40,3 +40,5 @@ table.rec td { font-size: 14px; padding: 6px 4px; border-bottom: 1px solid #e5e5
 .order { display: flex; justify-content: space-between; padding: 6px 8px; border-bottom: 1px solid #eee; font-size: 13.006px; }
 .order .pt { white-space: nowrap; }
 .order small { display: block; color: #666; font-size: 12.012px; }
+.ordertabs { display: grid; grid-template-columns: repeat(7, 1fr); }
+.ordertabs span { text-align: center; }

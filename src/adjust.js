@@ -217,20 +217,26 @@ button:hover { background: #eef4ff; }
   // ---------- 枠（画面の区切りを自動で見つける） ----------
   // デジカルの作りに頼らず、見た目の手がかり（スクロールする欄、横に並んだ短いボタン＝タブ、表、記載欄、上の帯）で探す。
   // 文字は長さを見るだけで、保存しない。
+  // 短い文字のボタンが横に（1〜3段で）並んだ所。アイコンだけのボタンが混じってもよい。
+  // 一覧の1行（アイコン＋長い名前＋回数など）を誤って拾わないよう、4個以上・大きさがそろっていることを条件にする。
   function isTabRow(el, r) {
     if (r.height > 120 || r.width < 120 || el.closest("table")) return false;
     const kids = [...el.children];
-    if (kids.length < 3 || kids.length > 30) return false;
+    if (kids.length < 4 || kids.length > 40) return false;
     const tops = new Set();
+    let withText = 0, minH = 1e9, maxH = 0;
     for (const c of kids) {
       const b = c.getBoundingClientRect();
       if (!b.width) continue;
-      if (b.height < 14 || b.height > 60) return false;
+      if (b.height < 14 || b.height > 60 || b.width > 200) return false;
       const n = c.textContent.trim().length;
-      if (n < 1 || n > 14) return false;
+      if (n > 14) return false;
+      if (n >= 1) withText++;
+      else if (!c.querySelector("svg, img")) return false;
+      minH = Math.min(minH, b.height); maxH = Math.max(maxH, b.height);
       tops.add(Math.round(b.top / 10));
     }
-    return tops.size >= 1 && tops.size <= 3;
+    return withText >= 3 && maxH <= minH * 2 && tops.size <= 3;
   }
 
   function detectRegions() {
@@ -264,9 +270,15 @@ button:hover { background: #eef4ff; }
       const i = out.findIndex((o) => near(o.r, f.r));
       if (i >= 0) out[i] = f; else out.push(f);
     }
-    out.sort((a, b) => b.r.width * b.r.height - a.r.width * a.r.height);
+    // 同じ作りの小さな物が3つ以上（一覧の各行など）は、その一覧の枠で足りるので外す（大きな欄が並んでいるのは残す）
+    const bySel = {};
+    for (const f of out) { f.g = genericSel(f.el); (bySel[f.g] = bySel[f.g] || []).push(f); }
+    const kept = out.filter((f) => !(bySel[f.g].length >= 3 && f.r.height < 160 && (f.kind === "タブ" || f.kind === "欄")));
+    // 大事な順（上の帯・タブ・記載欄・表・欄）→ 大きい順。多すぎると邪魔なので40まで
+    const rank = { "上の帯": 0, "タブ": 1, "記載欄": 2, "表": 3, "欄": 4 };
+    kept.sort((a, b) => rank[a.kind] - rank[b.kind] || b.r.width * b.r.height - a.r.width * a.r.height);
     const used = {};
-    return out.slice(0, 30).map(({ el, kind, r }) => {
+    return kept.slice(0, 40).map(({ el, kind, r }) => {
       const cx = (r.left + r.right) / 2;
       const pos = kind === "上の帯" ? "" : cx < vw / 3 ? "左の" : cx > vw * 2 / 3 ? "右の" : "中央の";
       let label = pos + kind;
@@ -561,5 +573,5 @@ button:hover { background: #eef4ff; }
     st.raf = st.win.requestAnimationFrame(loop);
   }
 
-  return { open, close, isOpen, _genericSel: genericSel, _singleSel: singleSel };
+  return { open, close, isOpen, _genericSel: genericSel, _singleSel: singleSel, _regions: () => (st ? st.regions.map((r) => r.label) : []) };
 })();
