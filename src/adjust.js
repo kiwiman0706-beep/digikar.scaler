@@ -172,8 +172,8 @@ button:hover { background: #eef4ff; }
     const on = (target, type, fn, opt) => { target.addEventListener(type, fn, opt); st.listeners.push([target, type, fn, opt]); };
 
     // マウス：オーバーレイで受け止める
-    on(st.ov, "pointermove", (e) => { st.hover = pick(e.clientX, e.clientY); });
-    on(st.ov, "pointerleave", () => { st.hover = null; });
+    on(st.ov, "pointermove", (e) => { st.mx = e.clientX; st.my = e.clientY; st.hover = pick(e.clientX, e.clientY); });
+    on(st.ov, "pointerleave", () => { st.hover = null; st.mx = st.my = -1; });
     on(st.ov, "click", (e) => { const el = pick(e.clientX, e.clientY); if (el) select(el); });
     on(st.ov, "wheel", (e) => { e.preventDefault(); forwardScroll(e); }, { passive: false });
     on(st.panel, "click", onPanelClick);
@@ -249,7 +249,8 @@ button:hover { background: #eef4ff; }
       if (el.closest("svg")) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 60 || r.height < 18 || r.bottom <= 0 || r.top >= vh || r.right <= 0 || r.left >= vw) continue;
-      if (r.width * r.height > vw * vh * 0.85) continue; // 画面ほぼ全体＝「画面全体」で足りる
+      // 画面ほぼ全体＝「画面全体」で足りる。ただし表（受付一覧など）は列ごとに調整したいので残す
+      if (r.width * r.height > vw * vh * 0.85 && !el.matches("table")) continue;
       let kind = null;
       if (el.matches('[contenteditable="true"], [contenteditable=""], textarea')) {
         if (r.height >= 40 && !el.parentElement.closest('[contenteditable="true"], [contenteditable=""]')) kind = "記載欄";
@@ -280,7 +281,7 @@ button:hover { background: #eef4ff; }
     const rank = { "上の帯": 0, "タブ": 1, "記載欄": 2, "表": 3, "欄": 4 };
     kept.sort((a, b) => rank[a.kind] - rank[b.kind] || b.r.width * b.r.height - a.r.width * a.r.height);
     const used = {};
-    return kept.slice(0, 40).map(({ el, kind, r }) => {
+    const regions = kept.slice(0, 40).map(({ el, kind, r }) => {
       const cx = (r.left + r.right) / 2;
       const pos = kind === "上の帯" ? "" : cx < vw / 3 ? "左の" : cx > vw * 2 / 3 ? "右の" : "中央の";
       let label = pos + kind;
@@ -288,6 +289,34 @@ button:hover { background: #eef4ff; }
       if (used[label] > 1) label += used[label];
       return { el, label, kind, sel: regionSel(el) };
     });
+    // 表の列ごとの枠（受付一覧の「患者氏名」列だけ大きく、など）。見出し（th）がある表だけ
+    for (const reg of regions.filter((x) => x.kind === "表" && x.el.localName === "table")) {
+      for (const col of tableColumns(reg.el)) {
+        used[col.label] = (used[col.label] || 0) + 1;
+        if (used[col.label] > 1) col.label += used[col.label];
+        regions.push(col);
+      }
+    }
+    return regions;
+  }
+
+  // 列の枠：見出しの文字（UIの文字）を名前に使い、セレクタは本文のセル（td:nth-child）。患者の文字は使わない
+  function tableColumns(table) {
+    const head = (table.tHead && table.tHead.rows[0]) || table.rows[0];
+    if (!head) return [];
+    const cols = [];
+    [...head.cells].forEach((th, i) => {
+      if (th.localName !== "th" || th.colSpan > 1) return;
+      const name = th.textContent.replace(/\s+/g, "").slice(0, 10);
+      const row = [...table.rows].find((r) => r !== head && r.cells[i] && r.cells[i].localName === "td");
+      if (!name || !row) return;
+      const rectFn = () => {
+        const a = th.getBoundingClientRect(), b = table.getBoundingClientRect();
+        return { left: a.left, right: a.right, top: a.top, bottom: b.bottom, width: a.width, height: b.bottom - a.top };
+      };
+      cols.push({ el: th, label: `「${name}」列`, kind: "列", sel: genericSel(row.cells[i]), rectFn });
+    });
+    return cols.slice(0, 20);
   }
 
   // 枠のセレクタ：同じ種類が画面に1つだけならそれ、そうでなければ「この1か所」
@@ -351,12 +380,15 @@ button:hover { background: #eef4ff; }
     st.regions.forEach((reg, i) => {
       if (!reg.el.isConnected) { try { reg.el = st.doc.querySelector(reg.sel) || reg.el; } catch (e) { /* */ } }
       const f = frames[i], b = badges[i];
-      const r = reg.el.getBoundingClientRect();
-      const vis = reg.el.isConnected && r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < vh && r.left < vw;
-      f.style.display = b.style.display = vis ? "" : "none";
-      if (!vis) return;
+      const r = reg.rectFn && reg.el.isConnected ? reg.rectFn() : reg.el.getBoundingClientRect();
       const v = getScale({ kind: "custom", sel: reg.sel });
       const adj = v !== 100;
+      // 列の枠と札は、変えた列か、マウスがその列の上にある（または札に乗っている）ときだけ出す（全部出すと表が札で埋まる）
+      const colShow = reg.kind !== "列" || adj || st.hoverRegion === i ||
+        (st.mx >= r.left && st.mx <= r.right && st.my >= r.top && st.my <= r.bottom);
+      const vis = colShow && reg.el.isConnected && r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < vh && r.left < vw;
+      f.style.display = b.style.display = vis ? "" : "none";
+      if (!vis) return;
       f.className = "frame" + (adj ? " adj" : "") + (st.hoverRegion === i ? " hl" : "");
       const rule = ruleOf(reg.sel);
       b.className = "badge" + (adj || (rule && rule.wrap) ? " adj" : "") + (rule && rule.wrap ? " wrapon" : "");
@@ -366,7 +398,9 @@ button:hover { background: #eef4ff; }
       placeBox(f, r);
       // 札は枠の右上（日本語の画面は左寄せが多く、右上が空いていることが多い）。ほかの札と重なるなら下へずらす
       const w = b.offsetWidth, h = b.offsetHeight;
-      let x = Math.max(Math.min(r.right, vw) - w - 4, Math.max(r.left, 0) + 2), y = Math.max(r.top, 0) + 3;
+      // 列の札は列の左上（見出しの上に重ねる。列の幅より広ければ右へはみ出す）
+      let x = reg.kind === "列" ? Math.min(Math.max(r.left, 0) + 2, vw - w - 4) : Math.max(Math.min(r.right, vw) - w - 4, Math.max(r.left, 0) + 2);
+      let y = Math.max(r.top, 0) + 3;
       for (let k = 0; k < 20 && placed.some((p) => x < p.x + p.w && x + w > p.x && y < p.y + p.h && y + h > p.y); k++) y += h + 3;
       placed.push({ x, y, w, h });
       b.style.left = x + "px"; b.style.top = y + "px";
@@ -539,7 +573,7 @@ button:hover { background: #eef4ff; }
     h += `<div class="warn">調整中はデジカルを操作できません。終わったら「閉じる」。</div>`;
     if (!sc) {
       h += `<div class="hint">枠の札の ＜ ＞ で、その場所の大きさが変わります。パネルが邪魔なら ▲ で小さく。</div>
-<div class="foot">Shift を押しながらだと 1% ずつ。枠の無い所は、画面をクリックすると選べます。</div>`;
+<div class="foot">Shift を押しながらだと 1% ずつ。表は、列の上にマウスを置くと、その列の札が出ます。枠の無い所は、画面をクリックすると選べます。</div>`;
     } else {
       if (st.scopes.length > 1) {
         h += `<div class="scopes">` + st.scopes.map((x, i) =>
