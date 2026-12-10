@@ -119,6 +119,9 @@ chrome.storage.local.get({ ...DS_DEFAULTS, ...presetDefaults }, (all) => {
     });
   };
 
+  // 設定の書き出し・読み込みは別のタブで（ポップアップからファイル選択を開くと、ポップアップごと閉じてしまうことがあるため）
+  $("backup").onclick = () => chrome.runtime.openOptionsPage();
+
   // 標準に戻す：2回押しで確定。ON/OFF とプリセットは残して中身だけ既定値へ
   let armedReset = false;
   $("reset").onclick = () => {

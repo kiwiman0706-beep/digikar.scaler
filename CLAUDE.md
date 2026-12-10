@@ -28,6 +28,8 @@ src/             拡張本体（CRXに入るのはここだけ）
                  （調整中の変更は ds-live で background にすぐ当ててもらい、保存は300ms後にまとめて）
   background.js  CSS の insertCSS/removeCSS（フレームごとに当てている CSS を storage.session に記録）、倍率、ショートカット、バッジ
   popup.*        設定UI（父親が使うので大きく・単純に）。調整モードを開くボタン、大きさを変えた所の一覧、プリセット5枠
+  options.*      設定の書き出し・読み込み（JSON。ポップアップの「設定の書き出し・読み込み」から別タブで開く。
+                 ポップアップでファイル選択を開くとポップアップごと閉じることがあるため別ページ）
 demo/            匿名化デモ（架空データ）
   index.html     テストベンチ：拡張と同じ defaults.js / styles.js を読み、ブラウザ倍率込みで 1760×857 を再現
   reception.html, karte.html, digikar-mock.css   手作りの模擬画面（実物の構造・値に寄せてある）
@@ -63,6 +65,11 @@ dist/            CBCM配信物（DigikarScaler.crx, update.xml）
   デジカルが変わって当たらなくなっても効かなくなるだけ。
 - 注意：仮想スクロールの一覧などに zoom をかけると表示が崩れる可能性あり（実画面で要確認）。崩れたら一覧の ✕ か「標準に戻す」。
 
+## 設定ファイル（v1.3.3〜）
+- 形式：`{ app: "DigikarScaler", format: 1, exportedAt, settings: {zoom,bold,udFont,darkText,parts,custom}, presets: {preset1..5: {name,data}} }`。
+  enabled（ON/OFF）は端末ごとなので入れない・読み込まない。ファイル名は ASCII（日本語名だと download 属性が効かなかった）。
+- 読み込みは他所から来るものとして options.js の clean() で整える：知っている項目だけ、数値は範囲内に丸め、セレクタは DS_safeSel を通ったものだけ。
+
 ## デジカルの技術メモ
 - React SPA。クラス名は Emotion の `css-xxxxxx`（ハッシュ。アップデートで変わる）→ **クラス名で狙い撃ちしない**。
   部位を狙うなら、構造（role、table、contenteditable、意味のある固定クラス例 `patient-visit-breakdown__detail`）や
@@ -86,7 +93,7 @@ dist/            CBCM配信物（DigikarScaler.crx, update.xml）
 - [x] 枠＋＜%＞の札でその場調整、プリセット、ふだん HTML に触らない（insertCSS）（v1.3.0）
 - [ ] 実画面で枠の見つかり方を確認（タブ・過去カルテ・算定などに枠が出るか、余計な枠が多すぎないか）。zoom で崩れる所がないか
 - [ ] 実画面スナップショット（demo/snapshots/）を取って、模擬画面との差を埋める
-- [ ] 設定の書き出し／読み込み（端末ごとに微調整したものを移せるように）
+- [x] 設定の書き出し／読み込み（v1.3.3、options.html）
 
 ## 現在の状況
 > 作業の前後にここを更新すること
@@ -103,3 +110,5 @@ dist/            CBCM配信物（DigikarScaler.crx, update.xml）
 - 2026-12-10 v1.3.1：実画面で、右上のオーダータブに枠が出ない・算定の各行がタブ扱いになる問題を修正（模擬画面に同じ形のタブを追加して確認）。
   （main には出さず v1.3.2 にまとめた）
 - 2026-12-10 v1.3.2：タブの折り返し（「↵折返」、既定オフ）。模擬画面の左タブを実物どおり1段固定・はみ出しは切れる形にして確認。CRX ビルド・main 反映。
+- 2026-12-10 v1.3.3：設定の書き出し・読み込み（options.html）。拡張として読み込んだ Chromium で、書き出し→消去→読み込みで元通り、
+  壊れたファイル・不正なセレクタを弾くことを確認。CRX ビルド済み・作業ブランチに push。main への反映はユーザーの了承待ち。

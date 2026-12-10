@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>DigikarScaler 設定の書き出し・読み込み</title>
+<style>
+  body { font-family: "BIZ UDPGothic", Meiryo, sans-serif; font-size: 18px; color: #000; max-width: 640px; margin: 30px auto; padding: 0 16px; line-height: 1.6; }
+  h1 { font-size: 24px; }
+  h2 { font-size: 20px; margin-top: 28px; padding-top: 14px; border-top: 2px solid #ddd; }
+  button { font: inherit; font-weight: 700; padding: 10px 18px; border-radius: 8px; border: 2px solid #1565c0; background: #1565c0; color: #fff; cursor: pointer; }
+  button:disabled { background: #ccc; border-color: #ccc; color: #666; cursor: default; }
+  label { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+  input[type=checkbox] { width: 22px; height: 22px; }
+  .note { font-size: 15px; color: #444; }
+  #preview { margin: 12px 0; padding: 10px 14px; background: #f3f6fb; border-radius: 8px; display: none; }
+  .msg { font-weight: 700; margin-top: 10px; }
+  .ok { color: #146e3c; } .ng { color: #b71c1c; }
+</style>
+</head>
+<body>
+  <h1>DigikarScaler 設定の書き出し・読み込み</h1>
+  <p class="note">この端末の設定（画面全体の倍率、太字などの切り替え、大きさを変えた所・折り返し、プリセット）を
+    ファイルにしまったり、別の端末に移したりできます。ファイルに患者情報は入りません。ON/OFF は端末ごとのままです。</p>
+
+  <h2>書き出す</h2>
+  <button id="export">設定をファイルに保存</button>
+  <div id="exportMsg" class="msg"></div>
+
+  <h2>読み込む</h2>
+  <input type="file" id="file" accept=".json,application/json">
+  <div id="preview"></div>
+  <label><input type="checkbox" id="withPresets" checked> プリセットも読み込む（同じ番号の枠は上書き）</label>
+  <button id="import" disabled>この内容で読み込む</button>
+  <div id="importMsg" class="msg"></div>
+  <p class="note">読み込むと、今の設定（大きさを変えた所など）はファイルの内容に置き換わります。心配なら先に「書き出す」でしまっておいてください。</p>
+
+  <script src="defaults.js"></script>
+  <script src="styles.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>
