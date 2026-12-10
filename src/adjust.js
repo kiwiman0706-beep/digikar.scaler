@@ -300,22 +300,39 @@ button:hover { background: #eef4ff; }
     return regions;
   }
 
-  // 列の枠：見出しの文字（UIの文字）を名前に使い、セレクタは本文のセル（td:nth-child）。患者の文字は使わない
+  // 列の枠：見出しの文字（UIの文字）を名前に使い、セレクタは本文のセル。患者の文字は使わない。
+  // 本文のセルは「見出しの真下に実際に見えているセル」から取る（v1.3.5）。見出しの何番目かで決めると、
+  // 本文側が th だったり、左に固定された列が別の表で重ねて描かれていたりすると、見えていないセルに当たって効かない。
+  function cellBelow(th, table, head) {
+    const a = th.getBoundingClientRect(), b = table.getBoundingClientRect();
+    const cx = (a.left + a.right) / 2, vh = st.win.innerHeight;
+    const isCell = (e) => (e.localName === "td" || e.localName === "th") && e !== th && e.closest("tr") !== head && e.closest("thead") === null;
+    for (let y = a.bottom + 8; y < Math.min(b.bottom, vh) - 2; y += 12) {
+      const hit = st.doc.elementsFromPoint(cx, y).find((e) => e !== st.host && isCell(e));
+      if (hit) return hit;
+    }
+    for (const r of table.rows) {
+      if (r === head || r.parentElement.localName === "thead") continue;
+      const c = [...r.cells].find((c) => { const q = c.getBoundingClientRect(); return q.left <= cx && cx <= q.right; });
+      if (c) return c;
+    }
+    return null;
+  }
   function tableColumns(table) {
     const head = (table.tHead && table.tHead.rows[0]) || table.rows[0];
     if (!head) return [];
     const cols = [];
-    [...head.cells].forEach((th, i) => {
-      if (th.localName !== "th" || th.colSpan > 1) return;
+    for (const th of head.cells) {
+      if (th.localName !== "th" || th.colSpan > 1) continue;
       const name = th.textContent.replace(/\s+/g, "").slice(0, 10);
-      const row = [...table.rows].find((r) => r !== head && r.cells[i] && r.cells[i].localName === "td");
-      if (!name || !row) return;
+      const cell = name && cellBelow(th, table, head);
+      if (!cell) continue;
       const rectFn = () => {
         const a = th.getBoundingClientRect(), b = table.getBoundingClientRect();
         return { left: a.left, right: a.right, top: a.top, bottom: b.bottom, width: a.width, height: b.bottom - a.top };
       };
-      cols.push({ el: th, label: `「${name}」列`, kind: "列", sel: genericSel(row.cells[i]), rectFn });
-    });
+      cols.push({ el: th, label: `「${name}」列`, kind: "列", sel: genericSel(cell), rectFn });
+    }
     return cols.slice(0, 20);
   }
 
@@ -638,5 +655,5 @@ button:hover { background: #eef4ff; }
     st.raf = st.win.requestAnimationFrame(loop);
   }
 
-  return { open, close, isOpen, _genericSel: genericSel, _singleSel: singleSel, _regions: () => (st ? st.regions.map((r) => r.label) : []) };
+  return { open, close, isOpen, _genericSel: genericSel, _singleSel: singleSel, _regions: () => (st ? st.regions.map((r) => r.label) : []), _sels: () => (st ? st.regions.map((r) => r.sel) : []) };
 })();

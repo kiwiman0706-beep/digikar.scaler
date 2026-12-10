@@ -1,7 +1,7 @@
 # Claude in Chrome に実画面テストをさせるプロンプト
 
 ## 人がやっておくこと（Claude in Chrome を動かす前）
-1. Chrome で `chrome://extensions` を開き、DigikarScaler が **1.3.4** 以上になっているか確認（古ければ「更新」ボタン）。
+1. Chrome で `chrome://extensions` を開き、DigikarScaler が **1.3.5** 以上になっているか確認（古ければ「更新」ボタン）。
 2. デジカルを開いて **F5 で一度再読み込み**。
 3. 拡張機能のポップアップで **ON** にしておく（Claude in Chrome はポップアップやショートカットを押せないことがあるため）。
 4. できれば **テスト用の患者**（架空の患者）のカルテを開いておく。
