@@ -110,6 +110,8 @@ const DS_Adjust = (() => {
 .badge button { font-size: 16px; line-height: 1; padding: 3px 7px; border: 0; border-radius: 12px; background: transparent; }
 .badge button:hover { background: #e3edff; }
 .badge .v { min-width: 46px; text-align: center; }
+.badge button.wrap { font-size: 13px; padding: 3px 6px; margin-left: 2px; border: 1px solid #999; }
+.badge.wrapon button.wrap { background: #e65100; color: #fff; border-color: #e65100; }
 .hov { position: fixed; pointer-events: none; border: 2px dashed #1565c0; background: rgba(21,101,192,.08); display: none; }
 .panel { position: fixed; top: 10px; right: 10px; width: 330px; max-height: calc(100vh - 20px); overflow: auto;
   background: #fff; color: #000; border: 3px solid #1565c0; border-radius: 12px; box-shadow: 0 6px 28px rgba(0,0,0,.4);
@@ -284,7 +286,7 @@ button:hover { background: #eef4ff; }
       let label = pos + kind;
       used[label] = (used[label] || 0) + 1;
       if (used[label] > 1) label += used[label];
-      return { el, label, sel: regionSel(el) };
+      return { el, label, kind, sel: regionSel(el) };
     });
   }
 
@@ -297,7 +299,7 @@ button:hover { background: #eef4ff; }
 
   function buildBadges() {
     st.badgeBox.innerHTML = st.regions.map((reg, i) =>
-      `<div class="badge" data-i="${i}"><span class="nm">${esc(reg.label)}</span><button data-d="-1" title="小さく（Shift で1%）">＜</button><span class="v"></span><button data-d="1" title="大きく（Shift で1%）">＞</button></div>`
+      `<div class="badge" data-i="${i}"><span class="nm">${esc(reg.label)}</span><button data-d="-1" title="小さく（Shift で1%）">＜</button><span class="v"></span><button data-d="1" title="大きく（Shift で1%）">＞</button>${reg.kind === "タブ" ? `<button class="wrap" data-w="1" title="入りきらないタブを折り返す（もう一度押すと戻す）">↵折返</button>` : ""}</div>`
     ).join("");
     st.frames.innerHTML = st.regions.map(() => `<div class="frame"></div>`).join("");
   }
@@ -311,8 +313,35 @@ button:hover { background: #eef4ff; }
     // 押した枠をパネルでも選んだ状態にする（大きな ＋－ でも調整できる）
     st.el = reg.el.isConnected ? reg.el : null;
     st.scopes = [sc]; st.scopeIdx = 0;
-    if (btn) setScale(sc, getScale(sc) + (+btn.dataset.d) * (e.shiftKey ? 1 : DS_SCALE.STEP));
+    if (btn && btn.dataset.w) toggleWrap(reg);
+    else if (btn) setScale(sc, getScale(sc) + (+btn.dataset.d) * (e.shiftKey ? 1 : DS_SCALE.STEP));
     else { refreshMatches(); renderPanel(); }
+  }
+
+  // タブの折り返し：大きくしてはみ出したタブを2段・3段に並べ直す（既定はオフ、枠ごとにオン/オフ）。
+  // 外枠の高さが固定だと2段目が隠れるので、タブの並びとほぼ同じ高さの外枠（最大3段）も「高さ自動」にする。
+  const ruleOf = (sel) => (st.api.get().custom || []).find((r) => r.sel === sel);
+  function wrappers(el) {
+    const h = el.getBoundingClientRect().height, list = [];
+    for (let p = el.parentElement; p && p !== st.doc.body && list.length < 3; p = p.parentElement) {
+      if (p.getBoundingClientRect().height > h + 40) break;
+      list.push(regionSel(p));
+    }
+    return list;
+  }
+  function toggleWrap(reg) {
+    const custom = (st.api.get().custom || []).map((r) => ({ ...r }));
+    let r = custom.find((x) => x.sel === reg.sel);
+    if (!r) {
+      if (custom.length >= DS_SCALE.MAX_CUSTOM) { st.full = true; renderPanel(); return; }
+      r = { sel: reg.sel, label: uniqueLabel(reg.label, custom), scale: 100 };
+      custom.push(r);
+    }
+    if (r.wrap) { delete r.wrap; delete r.wrapUp; if (r.scale === 100) custom.splice(custom.indexOf(r), 1); }
+    else { r.wrap = true; r.wrapUp = wrappers(reg.el); }
+    st.api.set({ custom });
+    refreshMatches();
+    renderPanel();
   }
 
   function drawRegions() {
@@ -329,7 +358,8 @@ button:hover { background: #eef4ff; }
       const v = getScale({ kind: "custom", sel: reg.sel });
       const adj = v !== 100;
       f.className = "frame" + (adj ? " adj" : "") + (st.hoverRegion === i ? " hl" : "");
-      b.className = "badge" + (adj ? " adj" : "");
+      const rule = ruleOf(reg.sel);
+      b.className = "badge" + (adj || (rule && rule.wrap) ? " adj" : "") + (rule && rule.wrap ? " wrapon" : "");
       const vt = v + "%";
       const vEl = b.querySelector(".v");
       if (vEl.textContent !== vt) vEl.textContent = vt;
@@ -408,7 +438,8 @@ button:hover { background: #eef4ff; }
     } else {
       const custom = (s.custom || []).map((r) => ({ ...r }));
       const i = custom.findIndex((r) => r.sel === sc.sel);
-      if (v === 100) { if (i >= 0) custom.splice(i, 1); }
+      if (v === 100 && i >= 0 && custom[i].wrap) custom[i].scale = 100; // 折り返しだけ残す
+      else if (v === 100) { if (i >= 0) custom.splice(i, 1); }
       else if (i >= 0) custom[i].scale = v;
       else {
         if (custom.length >= DS_SCALE.MAX_CUSTOM) { st.full = true; renderPanel(); return; }

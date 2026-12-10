@@ -26,7 +26,8 @@ table.rec td { font-size: 14px; padding: 6px 4px; border-bottom: 1px solid #e5e5
 /* カルテ */
 .karte { display: grid; grid-template-columns: 330px 1fr 1fr 230px; height: calc(100vh - 40px); }
 .pane { border-right: 1px solid #ddd; overflow: auto; }
-.tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid #ddd; }
+.tabs { display: flex; flex-wrap: nowrap; overflow: hidden; height: 25px; border-bottom: 1px solid #ddd; } /* 実物：1段固定、はみ出しは切れる */
+.tabwrap { height: 26px; overflow: hidden; }
 .tabs span { font-size: 12.012px; padding: 4px 8px; border-right: 1px solid #eee; white-space: nowrap; }
 .tabs span.on { background: #3c8c4a; color: #fff; }
 .search { margin: 6px; padding: 4px 6px; width: calc(100% - 12px); font-size: 13.006px; border: 1px solid #ccc; }
@@ -40,5 +41,5 @@ table.rec td { font-size: 14px; padding: 6px 4px; border-bottom: 1px solid #e5e5
 .order { display: flex; justify-content: space-between; padding: 6px 8px; border-bottom: 1px solid #eee; font-size: 13.006px; }
 .order .pt { white-space: nowrap; }
 .order small { display: block; color: #666; font-size: 12.012px; }
-.ordertabs { display: grid; grid-template-columns: repeat(7, 1fr); }
+.ordertabs { height: auto; display: grid; grid-template-columns: repeat(7, 1fr); }
 .ordertabs span { text-align: center; }

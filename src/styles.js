@@ -27,7 +27,16 @@ input::placeholder, textarea::placeholder { color: #555 !important; opacity: 1 !
     if (v && v !== 100) out += zoom(p.sel, v);
   }
   for (const r of s.custom || []) {
-    if (DS_safeSel(r.sel) && r.scale && r.scale !== 100) out += zoom(r.sel, r.scale);
+    if (!DS_safeSel(r.sel)) continue;
+    if (r.scale && r.scale !== 100) out += zoom(r.sel, r.scale);
+    // タブの折り返し（調整モードの「↵折返」）：横に入りきらないタブを次の段へ。外枠は高さ自動に
+    if (r.wrap) {
+      out += `\n${r.sel} { display: flex !important; flex-wrap: wrap !important; height: auto !important; max-height: none !important; overflow: visible !important; }`;
+      out += `\n${r.sel} > * { flex: 1 0 auto !important; }`;
+      for (const u of r.wrapUp || []) {
+        if (DS_safeSel(u)) out += `\n${u} { height: auto !important; max-height: none !important; overflow: visible !important; }`;
+      }
+    }
   }
   return out;
 }

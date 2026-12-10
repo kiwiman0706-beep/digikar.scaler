@@ -23,7 +23,7 @@ function render(s) {
       <button data-act="pminus" data-id="${p.id}">－</button><span class="v changed">${v}%</span>
       <button data-act="pplus" data-id="${p.id}">＋</button><button class="del" data-act="pdel" data-id="${p.id}">✕</button></div>`);
   }
-  (s.custom || []).forEach((r, i) => rows.push(`<div class="part"><span class="l">${esc(r.label)}</span>
+  (s.custom || []).forEach((r, i) => rows.push(`<div class="part"><span class="l">${esc(r.label)}${r.wrap ? "（折返）" : ""}</span>
       <button data-act="cminus" data-i="${i}">－</button><span class="v changed">${r.scale}%</span>
       <button data-act="cplus" data-i="${i}">＋</button><button class="del" data-act="cdel" data-i="${i}">✕</button></div>`));
   $("customWrap").style.display = rows.length ? "" : "none";
@@ -66,7 +66,7 @@ chrome.storage.local.get({ ...DS_DEFAULTS, ...presetDefaults }, (all) => {
       if (act === "cdel") custom.splice(i, 1);
       else {
         custom[i].scale = clamp(custom[i].scale + (act === "cplus" ? PSTEP : -PSTEP));
-        if (custom[i].scale === 100) custom.splice(i, 1);
+        if (custom[i].scale === 100 && !custom[i].wrap) custom.splice(i, 1);
       }
       save({ custom });
     }
