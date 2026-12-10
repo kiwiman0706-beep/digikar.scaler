@@ -1,55 +1,47 @@
-// 見た目だけを変える。安全のための約束：
-//  - ページに触るのは <style id="digikar-scaler-style"> 1個だけ（DOM の属性・値・イベントには触れない）
-//  - enabled=false なら style 要素ごと消す
-//  - 大きさ（画面全体）はブラウザ倍率で background.js が担当。部位ごとの大きさは styles.js の zoom
-//  - 画面調整モード（adjust.js）は、ポップアップかショートカットで明示的に開いたときだけ
+// ふだんはページ（デジカルの HTML）に一切触らない。
+//  - 見た目の CSS は background.js が chrome.scripting.insertCSS でブラウザ側から当てる（<style> 要素も入れない）
+//  - ここがするのは「読み込み始めた」の連絡と、画面調整モード（adjust.js）の受け口だけ
+//  - 調整モードは、ポップアップかショートカットで明示的に開いたときだけ。閉じたら跡を残さない
 (() => {
-  const ID = "digikar-scaler-style";
+  chrome.runtime.sendMessage({ type: "ds-ready" }, () => void chrome.runtime.lastError);
+  if (window !== window.top) return;
+
   let s = { ...DS_DEFAULTS };
   let pending = null, timer = 0;
 
-  function apply() {
-    const old = document.getElementById(ID);
-    if (!s.enabled) {
-      if (old) old.remove();
-      if (DS_Adjust.isOpen()) DS_Adjust.close();
-      return;
-    }
-    const el = old || document.createElement("style");
-    el.id = ID;
-    el.textContent = DS_buildCss(s);
-    if (!old) (document.head || document.documentElement).appendChild(el);
-  }
-
-  // 保存待ちの間は、古い保存値で上書きして表示が戻らないように読み込まない
-  const load = () => { if (!timer) chrome.storage.sync.get(DS_DEFAULTS, (v) => { s = v; apply(); }); };
+  // 保存待ちの間は、古い保存値で上書きしない
+  const load = () => {
+    if (timer) return;
+    chrome.storage.local.get(DS_DEFAULTS, (v) => {
+      s = v;
+      if (!s.enabled && DS_Adjust.isOpen()) DS_Adjust.close();
+    });
+  };
   load();
-  chrome.storage.onChanged.addListener(load);
+  chrome.storage.onChanged.addListener((_ch, area) => { if (area === "local") load(); });
 
-  // 調整モードからの変更：すぐ画面に反映し、保存は少し待ってまとめる（storage.sync の書き込み回数制限のため）
+  // 調整モードからの変更：すぐ background に当ててもらい、保存は少し待ってまとめる（書き込みを減らすため）
   const api = {
     get: () => s,
     set(patch) {
       s = { ...s, ...patch };
-      apply();
+      chrome.runtime.sendMessage({ type: "ds-live", settings: s }, () => void chrome.runtime.lastError);
       pending = { ...pending, ...patch };
       clearTimeout(timer);
       const t = timer = setTimeout(() => {
         const p = pending; pending = null;
-        chrome.storage.sync.set(p, () => { if (timer === t) timer = 0; });
+        chrome.storage.local.set(p, () => { if (timer === t) timer = 0; });
       }, 300);
     }
   };
 
-  if (window === window.top) {
-    chrome.runtime.onMessage.addListener((m, _sender, reply) => {
-      if (!m || m.type !== "ds-adjust") return;
-      if (m.toggle && DS_Adjust.isOpen()) DS_Adjust.close();
-      else {
-        if (!s.enabled) api.set({ enabled: true });
-        DS_Adjust.open(document, api);
-      }
-      reply({ ok: true });
-    });
-  }
+  chrome.runtime.onMessage.addListener((m, _sender, reply) => {
+    if (!m || m.type !== "ds-adjust") return;
+    if (m.toggle && DS_Adjust.isOpen()) DS_Adjust.close();
+    else {
+      if (!s.enabled) api.set({ enabled: true });
+      DS_Adjust.open(document, api);
+    }
+    reply({ ok: true });
+  });
 })();

@@ -24,4 +24,8 @@ const DS_PARTS = [
   { id: "breakdown", label: "算定の明細",         sel: '.patient-visit-breakdown__detail' }
 ];
 
-const DS_SCALE = { STEP: 10, MIN: 50, MAX: 250, MAX_CUSTOM: 40 };
+// プリセット：storage.local の preset1〜preset5 に { name, data } で保存（data は DS_PRESET_KEYS の分だけ）
+const DS_PRESET_SLOTS = 5;
+const DS_PRESET_KEYS = ["zoom", "bold", "udFont", "darkText", "parts", "custom"];
+
+const DS_SCALE = { STEP: 5, MIN: 50, MAX: 250, MAX_CUSTOM: 40 };

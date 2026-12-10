@@ -95,6 +95,21 @@ const DS_Adjust = (() => {
 * { box-sizing: border-box; font-family: "BIZ UDPGothic", "BIZ UDPゴシック", Meiryo, sans-serif; }
 .ov { position: fixed; inset: 0; cursor: crosshair; background: rgba(0,0,0,.03); }
 .box { position: fixed; pointer-events: none; border: 3px solid #e65100; background: rgba(255,152,0,.13); border-radius: 2px; }
+.frames, .badges { position: fixed; inset: 0; pointer-events: none; }
+.frame { position: fixed; pointer-events: none; border: 1px solid rgba(21,101,192,.5); border-radius: 3px; }
+.frame.adj { border: 2px solid #e65100; }
+.frame.hl { border: 3px solid #1565c0; background: rgba(21,101,192,.07); }
+.badges.off, .frames.off { display: none; }
+.badge { position: fixed; pointer-events: auto; display: flex; align-items: center; gap: 2px; white-space: nowrap;
+  background: rgba(255,255,255,.96); color: #000; border: 2px solid #1565c0; border-radius: 16px; padding: 1px 3px 1px 8px;
+  font-size: 15px; font-weight: 700; box-shadow: 0 1px 4px rgba(0,0,0,.25); cursor: default; opacity: .88; }
+.badge:hover { opacity: 1; }
+.badge.adj { border-color: #e65100; }
+.badge .nm { font-size: 12px; color: #1565c0; margin-right: 2px; }
+.badge.adj .nm { color: #e65100; }
+.badge button { font-size: 16px; line-height: 1; padding: 3px 7px; border: 0; border-radius: 12px; background: transparent; }
+.badge button:hover { background: #e3edff; }
+.badge .v { min-width: 46px; text-align: center; }
 .hov { position: fixed; pointer-events: none; border: 2px dashed #1565c0; background: rgba(21,101,192,.08); display: none; }
 .panel { position: fixed; top: 10px; right: 10px; width: 330px; max-height: calc(100vh - 20px); overflow: auto;
   background: #fff; color: #000; border: 3px solid #1565c0; border-radius: 12px; box-shadow: 0 6px 28px rgba(0,0,0,.4);
@@ -140,7 +155,7 @@ button:hover { background: #eef4ff; }
     host.style.cssText = "all: initial !important; position: fixed !important; inset: 0 !important; z-index: 2147483647 !important; display: block !important;";
     const root = host.attachShadow({ mode: "closed" });
     root.innerHTML = `<style>${CSS_TEXT}</style>
-<div class="ov"></div><div class="boxes"></div><div class="hov"></div>
+<div class="ov"></div><div class="boxes"></div><div class="frames"></div><div class="hov"></div><div class="badges"></div>
 <div class="panel"></div>`;
     doc.documentElement.appendChild(host);
 
@@ -148,6 +163,8 @@ button:hover { background: #eef4ff; }
       doc, win, api, host, root,
       ov: root.querySelector(".ov"), boxes: root.querySelector(".boxes"),
       hov: root.querySelector(".hov"), panel: root.querySelector(".panel"),
+      frames: root.querySelector(".frames"), badgeBox: root.querySelector(".badges"),
+      regions: [], hoverRegion: -1, framesOn: true,
       hover: null, el: null, scopes: [], scopeIdx: 0, matches: [], raf: 0, listeners: []
     };
     const on = (target, type, fn, opt) => { target.addEventListener(type, fn, opt); st.listeners.push([target, type, fn, opt]); };
@@ -158,6 +175,9 @@ button:hover { background: #eef4ff; }
     on(st.ov, "click", (e) => { const el = pick(e.clientX, e.clientY); if (el) select(el); });
     on(st.ov, "wheel", (e) => { e.preventDefault(); forwardScroll(e); }, { passive: false });
     on(st.panel, "click", onPanelClick);
+    on(st.badgeBox, "click", onBadgeClick);
+    on(st.badgeBox, "pointerover", (e) => { const b = e.target.closest(".badge"); st.hoverRegion = b ? +b.dataset.i : -1; });
+    on(st.badgeBox, "pointerout", () => { st.hoverRegion = -1; });
     // Shadow の外（デジカル側の document/window のリスナー）に届かせない。フォーカスも動かさない。
     for (const t of ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick", "auxclick",
                      "contextmenu", "wheel", "touchstart", "touchend", "touchmove", "dragstart"]) {
@@ -176,6 +196,8 @@ button:hover { background: #eef4ff; }
     }
     on(win, "pagehide", close);
 
+    st.regions = detectRegions();
+    buildBadges();
     renderPanel();
     loop();
   }
@@ -191,6 +213,123 @@ button:hover { background: #eef4ff; }
   }
 
   const isOpen = () => !!st;
+
+  // ---------- 枠（画面の区切りを自動で見つける） ----------
+  // デジカルの作りに頼らず、見た目の手がかり（スクロールする欄、横に並んだ短いボタン＝タブ、表、記載欄、上の帯）で探す。
+  // 文字は長さを見るだけで、保存しない。
+  function isTabRow(el, r) {
+    if (r.height > 120 || r.width < 120 || el.closest("table")) return false;
+    const kids = [...el.children];
+    if (kids.length < 3 || kids.length > 30) return false;
+    const tops = new Set();
+    for (const c of kids) {
+      const b = c.getBoundingClientRect();
+      if (!b.width) continue;
+      if (b.height < 14 || b.height > 60) return false;
+      const n = c.textContent.trim().length;
+      if (n < 1 || n > 14) return false;
+      tops.add(Math.round(b.top / 10));
+    }
+    return tops.size >= 1 && tops.size <= 3;
+  }
+
+  function detectRegions() {
+    const { doc, win } = st;
+    const vw = win.innerWidth, vh = win.innerHeight;
+    const found = [];
+    for (const el of doc.body.querySelectorAll("*")) {
+      if (el.closest("svg")) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 60 || r.height < 18 || r.bottom <= 0 || r.top >= vh || r.right <= 0 || r.left >= vw) continue;
+      if (r.width * r.height > vw * vh * 0.85) continue; // 画面ほぼ全体＝「画面全体」で足りる
+      let kind = null;
+      if (el.matches('[contenteditable="true"], [contenteditable=""], textarea')) {
+        if (r.height >= 40 && !el.parentElement.closest('[contenteditable="true"], [contenteditable=""]')) kind = "記載欄";
+      } else if (el.matches('table, [role="grid"], [role="table"], [role="treegrid"]')) {
+        if (r.height >= 50) kind = "表";
+      } else if (el.matches('[role="tablist"]') || isTabRow(el, r)) {
+        kind = "タブ";
+      } else if (r.top <= 4 && r.width >= vw * 0.7 && r.height >= 24 && r.height <= 100 && el.children.length >= 2) {
+        kind = "上の帯";
+      } else if (r.width >= 120 && r.height >= 80) {
+        const cs = win.getComputedStyle(el);
+        if (/(auto|scroll|overlay)/.test(cs.overflowY + cs.overflowX)) kind = "欄";
+      }
+      if (kind) found.push({ el, kind, r });
+    }
+    // ほぼ同じ位置・大きさで重なるものは内側（後から出てくる方）を残す
+    const out = [];
+    const near = (a, b) => Math.abs(a.left - b.left) < 6 && Math.abs(a.top - b.top) < 6 && Math.abs(a.right - b.right) < 6 && Math.abs(a.bottom - b.bottom) < 6;
+    for (const f of found) {
+      const i = out.findIndex((o) => near(o.r, f.r));
+      if (i >= 0) out[i] = f; else out.push(f);
+    }
+    out.sort((a, b) => b.r.width * b.r.height - a.r.width * a.r.height);
+    const used = {};
+    return out.slice(0, 30).map(({ el, kind, r }) => {
+      const cx = (r.left + r.right) / 2;
+      const pos = kind === "上の帯" ? "" : cx < vw / 3 ? "左の" : cx > vw * 2 / 3 ? "右の" : "中央の";
+      let label = pos + kind;
+      used[label] = (used[label] || 0) + 1;
+      if (used[label] > 1) label += used[label];
+      return { el, label, sel: regionSel(el) };
+    });
+  }
+
+  // 枠のセレクタ：同じ種類が画面に1つだけならそれ、そうでなければ「この1か所」
+  function regionSel(el) {
+    const g = genericSel(el);
+    try { if (st.doc.querySelectorAll(g).length === 1) return g; } catch (e) { /* 不正なセレクタ */ }
+    return singleSel(el);
+  }
+
+  function buildBadges() {
+    st.badgeBox.innerHTML = st.regions.map((reg, i) =>
+      `<div class="badge" data-i="${i}"><span class="nm">${esc(reg.label)}</span><button data-d="-1" title="小さく（Shift で1%）">＜</button><span class="v"></span><button data-d="1" title="大きく（Shift で1%）">＞</button></div>`
+    ).join("");
+    st.frames.innerHTML = st.regions.map(() => `<div class="frame"></div>`).join("");
+  }
+
+  function onBadgeClick(e) {
+    const btn = e.target.closest("button");
+    const badge = e.target.closest(".badge");
+    if (!badge) return;
+    const reg = st.regions[+badge.dataset.i];
+    const sc = { kind: "custom", sel: reg.sel, label: reg.label, title: reg.label };
+    // 押した枠をパネルでも選んだ状態にする（大きな ＋－ でも調整できる）
+    st.el = reg.el.isConnected ? reg.el : null;
+    st.scopes = [sc]; st.scopeIdx = 0;
+    if (btn) setScale(sc, getScale(sc) + (+btn.dataset.d) * (e.shiftKey ? 1 : DS_SCALE.STEP));
+    else { refreshMatches(); renderPanel(); }
+  }
+
+  function drawRegions() {
+    const vw = st.win.innerWidth, vh = st.win.innerHeight;
+    const frames = st.frames.children, badges = st.badgeBox.children;
+    const placed = [];
+    st.regions.forEach((reg, i) => {
+      if (!reg.el.isConnected) { try { reg.el = st.doc.querySelector(reg.sel) || reg.el; } catch (e) { /* */ } }
+      const f = frames[i], b = badges[i];
+      const r = reg.el.getBoundingClientRect();
+      const vis = reg.el.isConnected && r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < vh && r.left < vw;
+      f.style.display = b.style.display = vis ? "" : "none";
+      if (!vis) return;
+      const v = getScale({ kind: "custom", sel: reg.sel });
+      const adj = v !== 100;
+      f.className = "frame" + (adj ? " adj" : "") + (st.hoverRegion === i ? " hl" : "");
+      b.className = "badge" + (adj ? " adj" : "");
+      const vt = v + "%";
+      const vEl = b.querySelector(".v");
+      if (vEl.textContent !== vt) vEl.textContent = vt;
+      placeBox(f, r);
+      // 札は枠の右上（日本語の画面は左寄せが多く、右上が空いていることが多い）。ほかの札と重なるなら下へずらす
+      const w = b.offsetWidth, h = b.offsetHeight;
+      let x = Math.max(Math.min(r.right, vw) - w - 4, Math.max(r.left, 0) + 2), y = Math.max(r.top, 0) + 3;
+      for (let k = 0; k < 20 && placed.some((p) => x < p.x + p.w && x + w > p.x && y < p.y + p.h && y + h > p.y); k++) y += h + 3;
+      placed.push({ x, y, w, h });
+      b.style.left = x + "px"; b.style.top = y + "px";
+    });
+  }
 
   // ---------- 選択 ----------
   function pick(x, y) {
@@ -290,6 +429,13 @@ button:hover { background: #eef4ff; }
     const act = b.dataset.act, s = st.api.get();
     const sc = st.scopes[st.scopeIdx];
     if (act === "close") return close();
+    if (act === "frames") {
+      st.framesOn = !st.framesOn;
+      st.frames.classList.toggle("off", !st.framesOn); st.badgeBox.classList.toggle("off", !st.framesOn);
+      return renderPanel();
+    }
+    if (act === "redetect") { st.regions = detectRegions(); buildBadges(); return renderPanel(); }
+    if (act === "mini") { st.mini = !st.mini; return renderPanel(); }
     if (act === "side") { st.panel.classList.toggle("left"); st.sideFixed = true; return; }
     if (act === "scope") { st.scopeIdx = +b.dataset.i; refreshMatches(); return renderPanel(); }
     if (act === "plus" && sc) return setScale(sc, getScale(sc) + DS_SCALE.STEP);
@@ -345,10 +491,12 @@ button:hover { background: #eef4ff; }
   function renderPanel() {
     const s = st.api.get();
     const sc = st.scopes[st.scopeIdx];
-    let h = `<div class="top"><b>大きさ調整</b><button data-act="side" title="パネルを反対側へ">⇄</button><button class="close" data-act="close">閉じる</button></div>
-<div class="warn">調整中はデジカルを操作できません。終わったら「閉じる」。</div>`;
+    let h = `<div class="top"><b>大きさ調整</b><button data-act="mini" title="${st.mini ? "パネルを広げる" : "パネルを小さくする"}">${st.mini ? "▼" : "▲"}</button><button data-act="side" title="パネルを反対側へ">⇄</button><button class="close" data-act="close">閉じる</button></div>`;
+    if (st.mini) { st.panel.innerHTML = h; return; }
+    h += `<div class="warn">調整中はデジカルを操作できません。終わったら「閉じる」。</div>`;
     if (!sc) {
-      h += `<div class="hint">大きくしたい所を<br>クリックしてください</div>`;
+      h += `<div class="hint">枠の札の ＜ ＞ で、その場所の大きさが変わります。パネルが邪魔なら ▲ で小さく。</div>
+<div class="foot">Shift を押しながらだと 1% ずつ。枠の無い所は、画面をクリックすると選べます。</div>`;
     } else {
       if (st.scopes.length > 1) {
         h += `<div class="scopes">` + st.scopes.map((x, i) =>
@@ -363,6 +511,7 @@ button:hover { background: #eef4ff; }
 <div class="row">${st.el ? `<button data-act="outer">ひとつ外側を選ぶ</button>` : ""}<button data-act="reset">この部分を元に戻す</button></div>`;
       if (st.full) h += `<div class="warn">調整した所が多すぎます（${DS_SCALE.MAX_CUSTOM}か所まで）。一覧から消してください。</div>`;
     }
+    h += `<div class="row" style="margin-top:10px"><button data-act="frames">${st.framesOn ? "枠を隠す" : "枠を出す"}</button><button data-act="redetect">枠を探し直す</button></div>`;
     h += `<div class="sec whole"><span class="l">画面全体</span><button data-act="zminus">－</button><span class="v">${s.zoom}%</span><button data-act="zplus">＋</button></div>`;
 
     const parts = DS_PARTS.filter((p) => (s.parts || {})[p.id]);
@@ -405,6 +554,7 @@ button:hover { background: #eef4ff; }
       if (i < vis.length) { kids[i].style.display = "block"; placeBox(kids[i], vis[i]); }
       else kids[i].style.display = "none";
     }
+    if (st.framesOn) drawRegions();
     // マウスの下（青い点線）
     if (st.hover && st.hover.isConnected) { st.hov.style.display = "block"; placeBox(st.hov, st.hover.getBoundingClientRect()); }
     else st.hov.style.display = "none";

@@ -1,9 +1,9 @@
-importScripts("defaults.js");
+importScripts("defaults.js", "styles.js");
 
 const isDigikar = (url) => /^https:\/\/([a-z0-9-]+\.)*digikar\.jp\//i.test(url || "");
 
 async function getSettings() {
-  return { ...DS_DEFAULTS, ...(await chrome.storage.sync.get(DS_DEFAULTS)) };
+  return { ...DS_DEFAULTS, ...(await chrome.storage.local.get(DS_DEFAULTS)) };
 }
 
 // OFF のときは、この拡張が倍率を変えたことがある場合だけ 100% に戻す。
@@ -29,6 +29,71 @@ async function applyAll() {
   if (n && !(await getSettings()).enabled) await chrome.storage.local.set({ zoomTouched: false });
 }
 
+// ---------- CSS ----------
+// ページに <style> 要素を入れず、chrome.scripting.insertCSS でブラウザ側から当てる（デジカルの HTML には触れない）。
+// 外すには同じ文字列で removeCSS する必要があるので、フレームごとに今当てている CSS を storage.session に覚えておく
+// （service worker が止まっても消えない。拡張の更新・再起動では消えるが、そのときはページ側の CSS も消えている）。
+const CSS_KEYS = ["enabled", "bold", "udFont", "darkText", "parts", "custom"];
+const frameKey = (tabId, frameId) => `css:${tabId}:${frameId}`;
+const queues = new Map();
+const lastLive = new Map();
+
+function enqueue(k, fn) {
+  const p = (queues.get(k) || Promise.resolve()).then(fn, fn);
+  queues.set(k, p);
+  return p;
+}
+
+const cssFor = (s) => (s.enabled ? DS_buildCss(s) : "");
+
+// fresh=true：ページが読み込み直された（前の CSS はもう無い）
+function setFrameCss(tabId, frameId, css, fresh) {
+  const k = frameKey(tabId, frameId);
+  return enqueue(k, async () => {
+    const old = fresh ? "" : (await chrome.storage.session.get(k))[k] || "";
+    if (old !== css) {
+      const target = { tabId, frameIds: [frameId] };
+      // 新しいのを先に当ててから古いのを外す（一瞬でも素の表示に戻らないように）
+      try { if (css) await chrome.scripting.insertCSS({ target, css, origin: "AUTHOR" }); } catch (e) { /* 閉じた等 */ }
+      try { if (old) await chrome.scripting.removeCSS({ target, css: old, origin: "AUTHOR" }); } catch (e) { /* 閉じた等 */ }
+    }
+    await chrome.storage.session.set({ [k]: css }); // 空でも記録（ON にしたときにこのフレームへ当てるため）
+  });
+}
+
+async function applyCssAll() {
+  const s = await getSettings();
+  const css = cssFor(s);
+  const known = await chrome.storage.session.get(null);
+  const frames = Object.keys(known).filter((k) => k.startsWith("css:")).map((k) => k.split(":").slice(1).map(Number));
+  const tabsWithFrames = new Set(frames.map(([t]) => t));
+  // content script が動いていないデジカルのタブ（拡張のインストール直後など）は、上のフレームだけに当てる
+  for (const t of await chrome.tabs.query({})) if (isDigikar(t.url) && !tabsWithFrames.has(t.id)) frames.push([t.id, 0]);
+  for (const [tabId, frameId] of frames) {
+    // 調整モードで今まさに動かしているフレームは、保存の遅れで古い値に戻さない
+    if (Date.now() - (lastLive.get(frameKey(tabId, frameId)) || 0) < 1500) continue;
+    setFrameCss(tabId, frameId, css);
+  }
+}
+
+chrome.tabs.onRemoved.addListener(async (tabId) => {
+  const known = await chrome.storage.session.get(null);
+  const ks = Object.keys(known).filter((k) => k.startsWith(`css:${tabId}:`));
+  if (ks.length) chrome.storage.session.remove(ks);
+});
+
+chrome.runtime.onMessage.addListener((m, sender) => {
+  if (!m || !sender.tab || !isDigikar(sender.url || sender.tab.url)) return;
+  const tabId = sender.tab.id, frameId = sender.frameId || 0;
+  // ページ（フレーム）の読み込み開始時：content.js から
+  if (m.type === "ds-ready") getSettings().then((s) => setFrameCss(tabId, frameId, cssFor(s), true));
+  // 調整モードでの変更：保存を待たずにすぐ当てる
+  if (m.type === "ds-live" && m.settings) {
+    lastLive.set(frameKey(tabId, frameId), Date.now());
+    setFrameCss(tabId, frameId, cssFor({ ...DS_DEFAULTS, ...m.settings }));
+  }
+});
+
 async function updateBadge() {
   const { enabled } = await getSettings();
   chrome.action.setBadgeText({ text: enabled ? "ON" : "" });
@@ -41,8 +106,10 @@ chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
 chrome.tabs.onActivated.addListener(({ tabId }) => {
   chrome.tabs.get(tabId, (t) => { if (!chrome.runtime.lastError && isDigikar(t.url)) applyZoom(tabId); });
 });
-chrome.storage.onChanged.addListener((ch) => {
+chrome.storage.onChanged.addListener((ch, area) => {
+  if (area !== "local") return;
   if (ch.zoom || ch.enabled) applyAll();
+  if (CSS_KEYS.some((k) => ch[k])) applyCssAll();
   if (ch.enabled) updateBadge();
 });
 
@@ -51,7 +118,7 @@ chrome.storage.onChanged.addListener((ch) => {
 chrome.commands.onCommand.addListener(async (cmd) => {
   if (cmd === "toggle") {
     const { enabled } = await getSettings();
-    chrome.storage.sync.set({ enabled: !enabled });
+    chrome.storage.local.set({ enabled: !enabled });
   }
   if (cmd === "adjust") {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -59,5 +126,14 @@ chrome.commands.onCommand.addListener(async (cmd) => {
   }
 });
 
-chrome.runtime.onInstalled.addListener(() => { applyAll(); updateBadge(); });
+// v1.2 までは設定を storage.sync に置いていた（1項目 8KB の上限で、選んだ所やプリセットが多いと保存できない）。
+// 一度だけ storage.local へ写す。
+async function migrateFromSync() {
+  const { migratedFromSync } = await chrome.storage.local.get({ migratedFromSync: false });
+  if (migratedFromSync) return;
+  const old = await chrome.storage.sync.get(DS_DEFAULTS);
+  await chrome.storage.local.set({ ...old, migratedFromSync: true });
+}
+
+chrome.runtime.onInstalled.addListener(async () => { await migrateFromSync(); applyAll(); applyCssAll(); updateBadge(); });
 chrome.runtime.onStartup.addListener(() => { applyAll(); updateBadge(); });

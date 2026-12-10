@@ -25,6 +25,13 @@
   .part .v.changed { color: #e65100; }
   .part button { width: 36px; height: 34px; font-size: 20px; border: 2px solid #333; border-radius: 6px; background: #fff; padding: 0; }
   .part button.del { font-size: 14px; }
+  .preset { display: flex; align-items: center; gap: 6px; padding: 3px 0; }
+  .preset input { flex: 1; min-width: 0; font: inherit; font-size: 15px; padding: 4px 6px; border: 2px solid #999; border-radius: 6px; }
+  .preset button { font-size: 15px; padding: 5px 8px; border: 2px solid #333; border-radius: 6px; background: #fff; white-space: nowrap; }
+  .preset button.load { background: #146e3c; color: #fff; border-color: #146e3c; }
+  .preset button.load:disabled { background: #ddd; border-color: #ddd; color: #888; }
+  .preset button.confirm { background: #b71c1c; color: #fff; border-color: #b71c1c; }
+  #presetMsg { font-size: 14px; color: #146e3c; min-height: 1.2em; }
   #reset { font-size: 15px; margin-top: 14px; padding: 6px 10px; }
   #reset.confirm { background: #b71c1c; color: #fff; }
   .note { font-size: 13px; font-weight: 400; color: #333; margin-top: 8px; line-height: 1.5; }
@@ -47,13 +54,14 @@
     <button id="adjust">画面で選んで大きさを調整</button>
     <div id="adjustMsg"></div>
 
-    <h2>部位ごとの大きさ</h2>
-    <div id="parts"></div>
-    <div id="customWrap"><h2>画面で選んだ所</h2><div id="custom"></div></div>
+    <div id="customWrap"><h2>大きさを変えた所</h2><div id="custom"></div></div>
+
+    <h2>プリセット（今の設定をしまっておく）</h2>
+    <div id="presets"></div>
 
     <button id="reset">標準に戻す</button>
   </div>
-  <div class="note">Alt+Shift+0 でいつでもON/OFF<br>Alt+Shift+9 で画面調整モード<br>画面全体が170%を超えると横スクロールが出ます</div>
+  <div class="note">Alt+Shift+0 でいつでもON/OFF<br>Alt+Shift+9 で画面調整モード（場所ごとの大きさは、調整モードの枠で変えます）<br>画面全体が170%を超えると横スクロールが出ます</div>
   <script src="defaults.js"></script>
   <script src="popup.js"></script>
 </body>

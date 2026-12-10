@@ -5,12 +5,13 @@ M3デジカル（https://digikar.jp/）の文字を大きく・太く・くっ�
 Theta Hatch シリーズには**合わせない**（単体の拡張として扱う）。
 
 ## 絶対に守ること（電子カルテなので）
-1. **誤動作させない**：ページに触るのは `<style id="digikar-scaler-style">` 1個と、ブラウザ倍率（chrome.tabs.setZoom）だけ。
+1. **誤動作させない／ふだんは HTML に触らない**（v1.3.0〜）：見た目は background.js が `chrome.scripting.insertCSS` でブラウザ側から当てる。
+   ページに `<style>` 要素も入れない。ほかに変えるのはブラウザ倍率（chrome.tabs.setZoom）だけ。
    DOM の要素・属性・値・イベントには触れない（React管理のDOMを書き換えない）。MutationObserver で中身をいじるのも禁止。
    例外は画面調整モード（adjust.js）を**明示的に開いている間だけ**：`<html>` 直下に `<digikar-scaler-adjust>` 1個（closed Shadow DOM）を置き、
    マウスはオーバーレイで、キーは window の capture で受け止めてデジカルに届かせない。フォーカスも動かさない（mousedown を preventDefault）。
    閉じたら要素もリスナーも全部消す。※ document/window の capture リスナーには、オーバーレイ上のクリックが「外側クリック」として見える（メニューが閉じる程度）。
-4. **患者情報を保存しない**：設定（chrome.storage.sync＝Googleアカウントで同期される）に入れるのはセレクタ・倍率・部位名だけ。
+4. **患者情報を保存しない**：設定（chrome.storage.local）に入れるのはセレクタ・倍率・部位名だけ。
    部位名に使ってよいのは表の列見出し（th）などUIの文字だけで、td の中身など画面の文字は使わない。
 2. **いつでもOFFにできる**：ポップアップの大きなON/OFFボタン、Alt+Shift+0。OFFにしたら style を消し、拡張が変えた倍率だけ100%に戻す。
 3. **既定はOFF**（`DS_DEFAULTS.enabled = false`）。CBCMで他の端末にも配るので、使う端末だけONにする。
@@ -21,11 +22,12 @@ Theta Hatch シリーズには**合わせない**（単体の拡張として扱�
 src/             拡張本体（CRXに入るのはここだけ）
   manifest.json
   defaults.js    既定値と部位の定義 DS_PARTS（拡張とデモで共用）
-  styles.js      DS_buildCss(settings) → CSS文字列（拡張とデモで共用）★見た目の調整はここ。部位ごとの大きさは CSS zoom
-  adjust.js      画面調整モード DS_Adjust.open(document, api)（拡張とデモで共用、chrome.* を使わない）
-  content.js     style要素を1個入れる/消す＋調整モードの受け口（変更はすぐ反映、保存は300ms後にまとめて）
-  background.js  digikarタブの倍率管理、ショートカット、バッジ
-  popup.*        設定UI（父親が使うので大きく・単純に）。部位ごとの ＋－、画面で選んだ所の一覧、調整モードを開くボタン
+  styles.js      DS_buildCss(settings) → CSS文字列（background とデモで共用）★見た目の調整はここ。部位ごとの大きさは CSS zoom
+  adjust.js      画面調整モード DS_Adjust.open(document, api)（拡張とデモで共用、chrome.* を使わない）。自動で見つけた枠＋＜%＞の札
+  content.js     DOM には触らない。読み込み開始を background に知らせる（ds-ready）＋調整モードの受け口
+                 （調整中の変更は ds-live で background にすぐ当ててもらい、保存は300ms後にまとめて）
+  background.js  CSS の insertCSS/removeCSS（フレームごとに当てている CSS を storage.session に記録）、倍率、ショートカット、バッジ
+  popup.*        設定UI（父親が使うので大きく・単純に）。調整モードを開くボタン、大きさを変えた所の一覧、プリセット5枠
 demo/            匿名化デモ（架空データ）
   index.html     テストベンチ：拡張と同じ defaults.js / styles.js を読み、ブラウザ倍率込みで 1760×857 を再現
   reception.html, karte.html, digikar-mock.css   手作りの模擬画面（実物の構造・値に寄せてある）
@@ -39,7 +41,13 @@ dist/            CBCM配信物（DigikarScaler.crx, update.xml）
 デモの「画面で選んで調整」で、拡張と同じ adjust.js が模擬画面の中で開く。screenshots/ はデモを Playwright で撮ったもの。
 
 ## 部位ごとの大きさ（v1.2.0〜）
-- 設定：`parts: { [DS_PARTS.id]: % }`（決まった部位）と `custom: [{ sel, label, scale }]`（画面で選んだ所、最大40）。100% のものは持たない。
+- 設定は chrome.storage.local（v1.3.0〜。sync は1項目8KB上限で、長いセレクタやプリセットが入らないため。初回に sync から写す）。
+- `parts: { [DS_PARTS.id]: % }`（決まった部位）と `custom: [{ sel, label, scale }]`（画面で選んだ所・枠、最大40）。100% のものは持たない。
+- プリセット：`preset1`〜`preset5` = `{ name, data }`（data は DS_PRESET_KEYS：zoom, bold, udFont, darkText, parts, custom）。呼び出しても ON/OFF は変えない。
+- 調整モードの枠（v1.3.0〜）：開いたときに画面の見た目から区切りを探す（スクロールする欄、短いボタンが横に並んだ所＝タブ、表、
+  記載欄、上の帯）。札「＜ 100% ＞」で 5%ずつ（Shift で 1%）。枠のセレクタは「同じ種類が1つだけならそれ、でなければ nth-of-type の道筋」。
+  道筋のほうは、別の画面で同じ位置にある要素にも当たることがある（見た目だけ。気になったら一覧の ✕）。
+  v1.2 の決め打ち部位（DS_PARTS の role=tab 等）は実画面のタブ・過去カルテに当たらなかった → 枠の自動検出に切り替えた。
 - デジカルは要素ごとに px で文字サイズを持つので、親の font-size では効かない → `zoom` を使う（中の文字・余白ごと拡大。% 幅は親に合わせたまま）。
 - 画面で選んだ所のセレクタは adjust.js が作る：ハッシュ/状態クラス（css-、数字入り、Mui-、active 等）は使わず、タグ・固定クラス・role・
   td/th の `:nth-child`（＝列）で組む。「同じ種類ぜんぶ」「（決まった部位）ぜんぶ」「この1か所だけ（nth-of-type の道筋）」から選ぶ。
@@ -66,7 +74,8 @@ dist/            CBCM配信物（DigikarScaler.crx, update.xml）
 ## 次にやること（ロードマップ）
 - [x] **部位ごとの大きさ調整**（v1.2.0、ポップアップの ＋－）
 - [x] **WYSIWYG 調整モード**（v1.2.0、ポップアップのボタン or Alt+Shift+9）
-- [ ] 実画面で調整モードを試す：決まった部位（DS_PARTS）のセレクタが当たるか、zoom で崩れる所がないか、ヘッダー等の部位を DS_PARTS に足す
+- [x] 枠＋＜%＞の札でその場調整、プリセット、ふだん HTML に触らない（insertCSS）（v1.3.0）
+- [ ] 実画面で枠の見つかり方を確認（タブ・過去カルテ・算定などに枠が出るか、余計な枠が多すぎないか）。zoom で崩れる所がないか
 - [ ] 実画面スナップショット（demo/snapshots/）を取って、模擬画面との差を埋める
 - [ ] 設定の書き出し／読み込み（端末ごとに微調整したものを移せるように）
 
@@ -79,3 +88,6 @@ dist/            CBCM配信物（DigikarScaler.crx, update.xml）
   作業ブランチ ccr-65d28f6e-6ynuzb。
 - 2026-12-09 旧鍵（ID lhnnk…）がドライブに無く失われていたため、CBCM 登録前に鍵を作り直した → 新ID nlalgpkjljgihihgkejkjfcghcgiaiim。
   v1.2.0 の CRX をこの鍵でビルド済み。新しい鍵はドライブ「拡張機能の署名鍵」に保存済み。main に反映済み（CBCM 登録はユーザー側で実施）。
+- 2026-12-10 v1.3.0：調整モードに自動検出の枠＋「＜100%＞」札、プリセット5枠、CSS を insertCSS に変更（ふだんは HTML に触らない）、
+  設定を storage.local へ移行。拡張として読み込んだ Chromium（https://demo.digikar.jp/ に模擬画面を当てる）で、
+  ON/OFF・再読み込み・札の ＞・保存・閉じたら跡なし・プリセット保存/呼び出しを確認。実画面は未確認。作業ブランチのみ（main・CRX は未）。
