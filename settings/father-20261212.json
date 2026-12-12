@@ -1,0 +1,118 @@
+{
+  "app": "DigikarScaler",
+  "format": 1,
+  "exportedAt": "2026-12-12T23:31:53.154Z",
+  "settings": {
+    "zoom": 100,
+    "bold": true,
+    "udFont": true,
+    "darkText": true,
+    "parts": {},
+    "custom": [
+      {
+        "sel": "body > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2)",
+        "label": "左の欄4",
+        "scale": 140
+      },
+      {
+        "sel": "body > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+        "label": "左の欄3",
+        "scale": 120
+      },
+      {
+        "sel": "body > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > ul:nth-of-type(1)",
+        "label": "左のタブ",
+        "scale": 160
+      },
+      {
+        "sel": "body > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+        "label": "右の欄",
+        "scale": 140
+      },
+      {
+        "sel": "body > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2)",
+        "label": "右の欄2",
+        "scale": 140
+      },
+      {
+        "sel": "div > table > tbody > tr > td:nth-child(14)",
+        "label": "「患者メモ」列",
+        "scale": 125
+      },
+      {
+        "sel": "div > table > tbody > tr > td:nth-child(15)",
+        "label": "「受付メモ」列",
+        "scale": 125
+      },
+      {
+        "sel": "div > div > div > div > div.tiptap.ProseMirror[contenteditable=\"true\"]",
+        "label": "中央の記載欄",
+        "scale": 140
+      },
+      {
+        "sel": "div > div > div > div > ul.gtag-dolist-type-selection-tab",
+        "label": "右のタブ",
+        "scale": 160
+      }
+    ]
+  },
+  "presets": {
+    "preset1": {
+      "name": "Tsune",
+      "data": {
+        "zoom": 100,
+        "bold": true,
+        "udFont": true,
+        "darkText": true,
+        "parts": {},
+        "custom": [
+          {
+            "sel": "body > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2)",
+            "label": "左の欄4",
+            "scale": 140
+          },
+          {
+            "sel": "body > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+            "label": "左の欄3",
+            "scale": 120
+          },
+          {
+            "sel": "body > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > ul:nth-of-type(1)",
+            "label": "左のタブ",
+            "scale": 160
+          },
+          {
+            "sel": "body > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2)",
+            "label": "右の欄",
+            "scale": 140
+          },
+          {
+            "sel": "body > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2)",
+            "label": "右の欄2",
+            "scale": 140
+          },
+          {
+            "sel": "div > table > tbody > tr > td:nth-child(14)",
+            "label": "「患者メモ」列",
+            "scale": 125
+          },
+          {
+            "sel": "div > table > tbody > tr > td:nth-child(15)",
+            "label": "「受付メモ」列",
+            "scale": 125
+          },
+          {
+            "sel": "div > div > div > div > div.tiptap.ProseMirror[contenteditable=\"true\"]",
+            "label": "中央の記載欄",
+            "scale": 140
+          },
+          {
+            "sel": "div > div > div > div > ul.gtag-dolist-type-selection-tab",
+            "label": "右のタブ",
+            "scale": 160
+          }
+        ]
+      }
+    }
+  }
+}
