@@ -44,7 +44,7 @@ function enqueue(k, fn) {
   return p;
 }
 
-const cssFor = (s) => (s.enabled ? DS_buildCss(s) : "");
+const cssFor = (s, url) => (s.enabled ? DS_buildCss(s, DS_pageKey(url)) : "");
 
 // fresh=true：ページが読み込み直された（前の CSS はもう無い）
 function setFrameCss(tabId, frameId, css, fresh) {
@@ -61,9 +61,10 @@ function setFrameCss(tabId, frameId, css, fresh) {
   });
 }
 
-async function applyCssAll() {
+async function applyCssAll(tabId0, url0) {
   const s = await getSettings();
-  const css = cssFor(s);
+  const urls = new Map((await chrome.tabs.query({})).map((t) => [t.id, t.url]));
+  if (tabId0) urls.set(tabId0, url0); // 画面の切り替え直後は tabs.query がまだ前の URL を返すことがある
   const known = await chrome.storage.session.get(null);
   const frames = Object.keys(known).filter((k) => k.startsWith("css:")).map((k) => k.split(":").slice(1).map(Number));
   const tabsWithFrames = new Set(frames.map(([t]) => t));
@@ -71,8 +72,9 @@ async function applyCssAll() {
   for (const t of await chrome.tabs.query({})) if (isDigikar(t.url) && !tabsWithFrames.has(t.id)) frames.push([t.id, 0]);
   for (const [tabId, frameId] of frames) {
     // 調整モードで今まさに動かしているフレームは、保存の遅れで古い値に戻さない
-    if (Date.now() - (lastLive.get(frameKey(tabId, frameId)) || 0) < 1500) continue;
-    setFrameCss(tabId, frameId, css);
+    if (tabId !== tabId0 && Date.now() - (lastLive.get(frameKey(tabId, frameId)) || 0) < 1500) continue;
+    if (!urls.has(tabId)) continue;
+    setFrameCss(tabId, frameId, cssFor(s, urls.get(tabId)));
   }
 }
 
@@ -86,11 +88,11 @@ chrome.runtime.onMessage.addListener((m, sender) => {
   if (!m || !sender.tab || !isDigikar(sender.url || sender.tab.url)) return;
   const tabId = sender.tab.id, frameId = sender.frameId || 0;
   // ページ（フレーム）の読み込み開始時：content.js から
-  if (m.type === "ds-ready") getSettings().then((s) => setFrameCss(tabId, frameId, cssFor(s), true));
+  if (m.type === "ds-ready") getSettings().then((s) => setFrameCss(tabId, frameId, cssFor(s, sender.url || sender.tab.url), true));
   // 調整モードでの変更：保存を待たずにすぐ当てる
   if (m.type === "ds-live" && m.settings) {
     lastLive.set(frameKey(tabId, frameId), Date.now());
-    setFrameCss(tabId, frameId, cssFor({ ...DS_DEFAULTS, ...m.settings }));
+    setFrameCss(tabId, frameId, cssFor({ ...DS_DEFAULTS, ...m.settings }, sender.url || sender.tab.url));
   }
 });
 
@@ -102,6 +104,8 @@ async function updateBadge() {
 
 chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
   if ((info.status === "loading" || info.url) && isDigikar(tab.url)) applyAll();
+  // デジカルは画面を切り替えても読み込み直さない（URL だけ変わる）ので、画面ごとの CSS をここで当て直す
+  if (info.url && isDigikar(info.url)) applyCssAll(tabId, info.url);
 });
 chrome.tabs.onActivated.addListener(({ tabId }) => {
   chrome.tabs.get(tabId, (t) => { if (!chrome.runtime.lastError && isDigikar(t.url)) applyZoom(tabId); });

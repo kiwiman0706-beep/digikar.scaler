@@ -199,6 +199,7 @@ button:hover { background: #eef4ff; }
     on(win, "pagehide", close);
 
     st.regions = detectRegions();
+    claimLegacy();
     buildBadges();
     renderPanel();
     loop();
@@ -366,7 +367,7 @@ button:hover { background: #eef4ff; }
 
   // タブの折り返し：大きくしてはみ出したタブを2段・3段に並べ直す（既定はオフ、枠ごとにオン/オフ）。
   // 外枠の高さが固定だと2段目が隠れるので、タブの並びとほぼ同じ高さの外枠（最大3段）も「高さ自動」にする。
-  const ruleOf = (sel) => (st.api.get().custom || []).find((r) => r.sel === sel);
+  const ruleOf = (sel) => { const l = st.api.get().custom || []; return l[findRule(l, sel)]; };
   function wrappers(el) {
     const h = el.getBoundingClientRect().height, list = [];
     for (let p = el.parentElement; p && p !== st.doc.body && list.length < 3; p = p.parentElement) {
@@ -377,12 +378,13 @@ button:hover { background: #eef4ff; }
   }
   function toggleWrap(reg) {
     const custom = (st.api.get().custom || []).map((r) => ({ ...r }));
-    let r = custom.find((x) => x.sel === reg.sel);
+    let r = custom[findRule(custom, reg.sel)];
     if (!r) {
       if (custom.length >= DS_SCALE.MAX_CUSTOM) { st.full = true; renderPanel(); return; }
-      r = { sel: reg.sel, label: uniqueLabel(reg.label, custom), scale: 100 };
+      r = { sel: reg.sel, label: uniqueLabel(reg.label, custom), scale: 100, pg: pageKey() };
       custom.push(r);
     }
+    r.pg = pageKey();
     if (r.wrap) { delete r.wrap; delete r.wrapUp; if (r.scale === 100) custom.splice(custom.indexOf(r), 1); }
     else { r.wrap = true; r.wrapUp = wrappers(reg.el); }
     st.api.set({ custom });
@@ -447,7 +449,7 @@ button:hover { background: #eef4ff; }
     if (one !== gen) scopes.push({ kind: "custom", sel: one, label: labelFor(el, true), title: "この1か所だけ" });
     // 既に調整済みのものがあればそれを最初に選んでおく
     const s = st.api.get();
-    let idx = scopes.findIndex((sc) => sc.kind === "custom" && (s.custom || []).some((r) => r.sel === sc.sel));
+    let idx = scopes.findIndex((sc) => sc.kind === "custom" && findRule(s.custom || [], sc.sel) >= 0);
     if (idx < 0) idx = scopes.findIndex((sc) => sc.kind === "part" && (s.parts || {})[sc.id]);
     return { scopes, idx: Math.max(0, idx) };
   }
@@ -472,10 +474,29 @@ button:hover { background: #eef4ff; }
   }
 
   // ---------- 値の読み書き ----------
+  // 画面ごと（v1.3.6〜）：この画面の項目（pg 一致）を先に、無ければ画面の決まっていない古い項目
+  const pageKey = () => DS_pageKey(st.win.location.href);
+  const mine = (r) => !r.pg || r.pg === pageKey();
+  function findRule(list, sel) {
+    const pg = pageKey();
+    const i = list.findIndex((r) => r.sel === sel && r.pg === pg);
+    return i >= 0 ? i : list.findIndex((r) => r.sel === sel && !r.pg);
+  }
+  // 古い項目（pg なし）のうち、この画面の枠と同じ所・同じ名前のものは、この画面のものにする（開いたときに一度）
+  function claimLegacy() {
+    const s = st.api.get(), pg = pageKey();
+    let changed = false;
+    const custom = (s.custom || []).map((r) => {
+      if (r.pg || !st.regions.some((g) => g.sel === r.sel && (r.label === g.label || r.label.startsWith(g.label + " ")))) return r;
+      changed = true;
+      return { ...r, pg };
+    });
+    if (changed) st.api.set({ custom });
+  }
   function getScale(sc) {
     const s = st.api.get();
     if (sc.kind === "part") return (s.parts || {})[sc.id] || 100;
-    const r = (s.custom || []).find((x) => x.sel === sc.sel);
+    const r = (s.custom || [])[findRule(s.custom || [], sc.sel)];
     return r ? r.scale : 100;
   }
 
@@ -488,13 +509,14 @@ button:hover { background: #eef4ff; }
       st.api.set({ parts });
     } else {
       const custom = (s.custom || []).map((r) => ({ ...r }));
-      const i = custom.findIndex((r) => r.sel === sc.sel);
+      const i = findRule(custom, sc.sel);
+      if (i >= 0) custom[i].pg = pageKey(); // 古い項目を触ったら、この画面のものにする
       if (v === 100 && i >= 0 && custom[i].wrap) custom[i].scale = 100; // 折り返しだけ残す
       else if (v === 100) { if (i >= 0) custom.splice(i, 1); }
       else if (i >= 0) custom[i].scale = v;
       else {
         if (custom.length >= DS_SCALE.MAX_CUSTOM) { st.full = true; renderPanel(); return; }
-        custom.push({ sel: sc.sel, label: uniqueLabel(sc.label, custom), scale: v });
+        custom.push({ sel: sc.sel, label: uniqueLabel(sc.label, custom), scale: v, pg: pageKey() });
       }
       st.api.set({ custom });
     }
@@ -528,7 +550,7 @@ button:hover { background: #eef4ff; }
       st.frames.classList.toggle("off", !st.framesOn); st.badgeBox.classList.toggle("off", !st.framesOn);
       return renderPanel();
     }
-    if (act === "redetect") { st.regions = detectRegions(); buildBadges(); return renderPanel(); }
+    if (act === "redetect") { st.regions = detectRegions(); claimLegacy(); buildBadges(); return renderPanel(); }
     if (act === "mini") { st.mini = !st.mini; return renderPanel(); }
     if (act === "side") { st.panel.classList.toggle("left"); st.sideFixed = true; return; }
     if (act === "scope") { st.scopeIdx = +b.dataset.i; refreshMatches(); return renderPanel(); }
@@ -610,13 +632,14 @@ button:hover { background: #eef4ff; }
 
     const parts = DS_PARTS.filter((p) => (s.parts || {})[p.id]);
     const custom = s.custom || [];
-    if (parts.length || custom.length) {
+    if (parts.length || custom.some(mine)) {
       h += `<div class="sec">調整した所<ul class="list">`;
       for (const p of parts) {
         const cur = sc && sc.kind === "part" && sc.id === p.id ? "cur" : "";
         h += `<li class="${cur}"><span class="l">${esc(p.label)}</span><span>${s.parts[p.id]}%</span><button data-act="pickpart" data-id="${p.id}">選ぶ</button><button data-act="delpart" data-id="${p.id}">✕</button></li>`;
       }
       custom.forEach((r, i) => {
+        if (!mine(r)) return; // ほかの画面の項目は出さない（ポップアップの一覧には出る）
         const cur = sc && sc.kind === "custom" && sc.sel === r.sel ? "cur" : "";
         h += `<li class="${cur}"><span class="l">${esc(r.label)}</span><span>${r.scale}%</span><button data-act="pickcustom" data-i="${i}">選ぶ</button><button data-act="delcustom" data-i="${i}">✕</button></li>`;
       });

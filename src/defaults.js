@@ -28,4 +28,19 @@ const DS_PARTS = [
 const DS_PRESET_SLOTS = 5;
 const DS_PRESET_KEYS = ["zoom", "bold", "udFont", "darkText", "parts", "custom"];
 
-const DS_SCALE = { STEP: 5, MIN: 50, MAX: 250, MAX_CUSTOM: 40 };
+const DS_SCALE = { STEP: 5, MIN: 50, MAX: 250, MAX_CUSTOM: 60 };
+
+// 画面の区別（v1.3.6〜）：URL のパスの最初の区切り（カルテは /karte/patients/... → "karte"）。
+// 調整モードで変えた所（custom）には、変えた画面を pg として持たせ、その画面にだけ CSS を当てる。
+// （受付一覧の「6番目の列」がカルテ画面の表の6番目の列にも当たり、カルテ側で戻すと受付の設定まで消えていたため）
+// pg の無い古い項目はどの画面にも当たる（調整モードで触ると、その画面のものになる）。
+function DS_pageKey(url) {
+  try { return (new URL(url).pathname.split("/")[1] || "top").slice(0, 40); } catch (e) { return ""; }
+}
+function DS_pageName(pg) {
+  if (!pg) return "";
+  if (pg === "karte") return "カルテ";
+  if (/recep|uketsuke|accept/i.test(pg)) return "受付";
+  if (pg === "top") return "最初の画面";
+  return pg;
+}

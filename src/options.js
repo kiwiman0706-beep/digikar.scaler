@@ -23,6 +23,7 @@ function clean(src) {
   for (const r of Array.isArray(s.custom) ? s.custom : []) {
     if (out.custom.length >= DS_SCALE.MAX_CUSTOM || !r || !DS_safeSel(r.sel)) continue;
     const item = { sel: r.sel, label: str(r.label, 40) || "選んだ部分", scale: clamp(r.scale, DS_SCALE.MIN, DS_SCALE.MAX, 100) };
+    if (typeof r.pg === "string" && /^[\w.-]{1,40}$/.test(r.pg)) item.pg = r.pg;
     if (r.wrap === true) {
       item.wrap = true;
       item.wrapUp = (Array.isArray(r.wrapUp) ? r.wrapUp : []).filter(DS_safeSel).slice(0, 3);
