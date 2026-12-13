@@ -77,6 +77,12 @@ dist/            CBCM配信物（DigikarScaler.crx, update.xml）
   デジカルが変わって当たらなくなっても効かなくなるだけ。
 - 注意：仮想スクロールの一覧などに zoom をかけると表示が崩れる可能性あり（実画面で要確認）。崩れたら一覧の ✕ か「標準に戻す」。
 
+## 書体（v1.3.7〜）
+- ポップアップの「書体を変える」の下で、パソコンに入っている書体から選べる（`font`。空なら BIZ UDPゴシック）。
+  一覧は chrome.fontSettings.getFontList（権限 fontSettings を追加。ユーザー了承済み）。日本語らしい名前を先に並べる。
+  CSS には `"選んだ書体", "BIZ UDPGothic", … ` の順で入れる。書体名は DS_safeFont（引用符・区切り文字なし、100字以内）を通したものだけ。
+  そのパソコンに無い書体の設定を読み込んだときは、次の候補（BIZ UDPゴシック）で表示される。プリセット・書き出しにも入る。
+
 ## 設定ファイル（v1.3.3〜）
 - 形式：`{ app: "DigikarScaler", format: 1, exportedAt, settings: {zoom,bold,udFont,darkText,parts,custom}, presets: {preset1..5: {name,data}} }`。
   enabled（ON/OFF）は端末ごとなので入れない・読み込まない。ファイル名は ASCII（日本語名だと download 属性が効かなかった）。
@@ -143,3 +149,5 @@ dist/            CBCM配信物（DigikarScaler.crx, update.xml）
 - 2026-12-12 v1.3.6：設定を画面ごとに（custom の pg）。受付で変えて保存→カルテで変えて上書き保存、で受付の列の設定が消えた問題への対策。
   拡張として読み込んだ Chromium で、古い項目が受付で開いたときに受付のものになる・URL だけの画面切り替えで CSS が入れ替わる・
   カルテを読み込んだときに受付の列の CSS が入らないことを確認。2026-12-13 CRX をビルドして main に反映（CBCM 配信）。
+- 2026-12-13 v1.3.7：書体をパソコンに入っている書体から選べるように（fontSettings 権限を追加）。拡張として読み込んだ Chromium で、
+  一覧が出る・選ぶとページに当たる・開き直しても残ることを確認。CRX ビルド済み・作業ブランチに push。

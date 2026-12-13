@@ -12,7 +12,7 @@ function DS_buildCss(s, pg) {
   let out = "";
   if (s.udFont) out += `
 html, body, body *:not(svg):not(svg *) {
-font-family: "BIZ UDPGothic", "BIZ UDPゴシック", "Meiryo", "メイリオ",
+font-family: ${DS_safeFont(s.font) ? `"${s.font}", ` : ""}"BIZ UDPGothic", "BIZ UDPゴシック", "Meiryo", "メイリオ",
              "Hiragino Kaku Gothic ProN", sans-serif !important;
 }`;
   if (s.bold) out += `

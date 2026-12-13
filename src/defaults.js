@@ -5,7 +5,8 @@ const DS_DEFAULTS = {
   enabled: false, // マスタースイッチ。false の間は何も変更しない
   zoom: 130,      // ページ倍率（%）
   bold: true,     // 太字
-  udFont: true,   // BIZ UDPゴシック（Windows標準のUDフォント）
+  udFont: true,   // 書体を変える（font が空なら BIZ UDPゴシック＝Windows標準のUDフォント）
+  font: "",       // ポップアップで選んだ書体（パソコンに入っているもの。v1.3.7〜）
   darkText: true, // 本文の基本色を黒に
   parts: {},      // 部位ごとの倍率 { [DS_PARTS.id]: % }。100 のものは持たない
   custom: []      // 画面で選んだ所 [{ sel, label, scale }]。sel は CSS セレクタ。画面の文字（患者情報）は保存しない
@@ -26,7 +27,12 @@ const DS_PARTS = [
 
 // プリセット：storage.local の preset1〜preset5 に { name, data } で保存（data は DS_PRESET_KEYS の分だけ）
 const DS_PRESET_SLOTS = 5;
-const DS_PRESET_KEYS = ["zoom", "bold", "udFont", "darkText", "parts", "custom"];
+const DS_PRESET_KEYS = ["zoom", "bold", "udFont", "font", "darkText", "parts", "custom"];
+
+// 書体名を CSS の "…" に入れてよいか（引用符・区切り文字を含まない）
+function DS_safeFont(f) {
+  return typeof f === "string" && f.length > 0 && f.length <= 100 && !/["'\\;{}<>@\n\r]/.test(f);
+}
 
 const DS_SCALE = { STEP: 5, MIN: 50, MAX: 250, MAX_CUSTOM: 60 };
 

@@ -12,6 +12,7 @@ function clean(src) {
     zoom: clamp(s.zoom, 100, 200, DS_DEFAULTS.zoom),
     bold: typeof s.bold === "boolean" ? s.bold : DS_DEFAULTS.bold,
     udFont: typeof s.udFont === "boolean" ? s.udFont : DS_DEFAULTS.udFont,
+    font: DS_safeFont(s.font) ? s.font : "",
     darkText: typeof s.darkText === "boolean" ? s.darkText : DS_DEFAULTS.darkText,
     parts: {},
     custom: []

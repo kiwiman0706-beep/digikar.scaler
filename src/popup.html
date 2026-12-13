@@ -35,6 +35,8 @@
   #reset { font-size: 15px; margin-top: 14px; padding: 6px 10px; }
   #backup { font-size: 15px; margin-top: 14px; margin-left: 6px; padding: 6px 10px; }
   #reset.confirm { background: #b71c1c; color: #fff; }
+  #font { width: 100%; font: inherit; font-size: 16px; padding: 4px; border: 2px solid #999; border-radius: 6px; margin: 0 0 4px; }
+  #fontPreview { font-size: 20px; font-weight: 700; padding: 4px 6px; border: 1px dashed #999; border-radius: 6px; margin-bottom: 8px; }
   .note { font-size: 13px; font-weight: 400; color: #333; margin-top: 8px; line-height: 1.5; }
 </style>
 </head>
@@ -49,7 +51,9 @@
       <button id="plus">＋</button>
     </div>
     <label><input type="checkbox" id="bold"> 太字</label>
-    <label><input type="checkbox" id="udFont"> 読みやすい書体</label>
+    <label><input type="checkbox" id="udFont"> 書体を変える</label>
+    <select id="font"><option value="">BIZ UDPゴシック（標準）</option></select>
+    <div id="fontPreview">あいう アイウ 亜唖 123 ABC</div>
     <label><input type="checkbox" id="darkText"> 文字を黒く</label>
 
     <button id="adjust">画面で選んで大きさを調整</button>

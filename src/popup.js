@@ -13,6 +13,11 @@ function render(s) {
   $("val").textContent = s.zoom + "%";
   $("bold").checked = s.bold;
   $("udFont").checked = s.udFont;
+  $("font").value = s.font || "";
+  if ($("font").value !== (s.font || "")) $("font").value = ""; // そのパソコンに無い書体
+  $("fontPreview").style.fontFamily = `${s.font ? `"${s.font}", ` : ""}"BIZ UDPGothic", Meiryo, sans-serif`;
+  $("font").disabled = !s.udFont;
+  $("fontPreview").style.opacity = s.udFont ? 1 : 0.4;
   $("darkText").checked = s.darkText;
 
   // 大きさを変えた所：決まった部位（parts）と、画面で選んだ所（custom）
@@ -49,6 +54,19 @@ chrome.storage.local.get({ ...DS_DEFAULTS, ...presetDefaults }, (all) => {
   $("minus").onclick = () => save({ zoom: Math.max(MIN, s.zoom - STEP) });
   $("plus").onclick = () => save({ zoom: Math.min(MAX, s.zoom + STEP) });
   for (const k of ["bold", "udFont", "darkText"]) $(k).onchange = () => save({ [k]: $(k).checked });
+  $("font").onchange = () => save({ font: $("font").value });
+
+  // パソコンに入っている書体の一覧（日本語の書体を先に）
+  chrome.fontSettings.getFontList((list) => {
+    const ja = /[^\x00-\x7f]|gothic|mincho|meiryo|\byu|biz|\bud|hiragino|\bjp\b|\bms |maru|kyokasho/i;
+    const opt = (f) => `<option value="${esc(f.fontId)}" style="font-family:'${esc(f.fontId)}'">${esc(f.displayName)}</option>`;
+    const fonts = (list || []).filter((f) => DS_safeFont(f.fontId));
+    const a = fonts.filter((f) => ja.test(f.fontId + " " + f.displayName)), b = fonts.filter((f) => !a.includes(f));
+    $("font").innerHTML = `<option value="">BIZ UDPゴシック（標準）</option>` +
+      (a.length ? `<optgroup label="日本語の書体">${a.map(opt).join("")}</optgroup>` : "") +
+      (b.length ? `<optgroup label="そのほかの書体">${b.map(opt).join("")}</optgroup>` : "");
+    render(s);
+  });
 
   // 大きさを変えた所の ＋－ ✕（100% に戻したら一覧から外す）
   $("custom").addEventListener("click", (e) => {

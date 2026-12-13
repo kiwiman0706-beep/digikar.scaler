@@ -33,7 +33,7 @@ async function applyAll() {
 // ページに <style> 要素を入れず、chrome.scripting.insertCSS でブラウザ側から当てる（デジカルの HTML には触れない）。
 // 外すには同じ文字列で removeCSS する必要があるので、フレームごとに今当てている CSS を storage.session に覚えておく
 // （service worker が止まっても消えない。拡張の更新・再起動では消えるが、そのときはページ側の CSS も消えている）。
-const CSS_KEYS = ["enabled", "bold", "udFont", "darkText", "parts", "custom"];
+const CSS_KEYS = ["enabled", "bold", "udFont", "font", "darkText", "parts", "custom"];
 const frameKey = (tabId, frameId) => `css:${tabId}:${frameId}`;
 const queues = new Map();
 const lastLive = new Map();
